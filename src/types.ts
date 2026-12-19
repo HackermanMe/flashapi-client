@@ -13,6 +13,8 @@ export interface FlashClientConfig {
   timeout?: number;
   retries?: number;
   debug?: boolean;
+  /** End every URL with a slash (`/api/products/`). Django needs it, Spring, FastAPI and Flask do not. Default: false. */
+  trailingSlash?: boolean;
   logger?: (message: string, context?: Record<string, unknown>) => void;
   webSocketConstructor?: new (url: string) => WebSocket;
 }
@@ -49,6 +51,43 @@ export interface ExportOptions {
   format: 'csv' | 'xlsx' | 'pdf';
   filters?: Filters;
   sort?: string;
+  /** Columns to export (Python backends). */
+  fields?: string | string[];
+  /** A large export may run in the background (Spring): milliseconds between two looks at it. Default 1000. */
+  pollInterval?: number;
+  /** ...and how long to wait for it, in milliseconds. Default 300000. */
+  maxWait?: number;
+}
+
+/** Options of a write: the key makes a repeated request count once. */
+export interface WriteOptions {
+  idempotencyKey?: string;
+}
+
+export type ImportMode = 'all' | 'partial';
+
+export interface ImportOptions extends WriteOptions {
+  /** Check every row and write nothing. */
+  dryRun?: boolean;
+  /** `all` (default): one bad row refuses the whole file. `partial`: keep the valid rows. */
+  mode?: ImportMode;
+  /** Name sent with the file, for a Blob that has none. */
+  fileName?: string;
+}
+
+export interface ImportRowError {
+  /** Row of the spreadsheet, the header being row 1. */
+  row: number;
+  column?: string;
+  code: string;
+  message: string;
+}
+
+export interface ImportReport {
+  dryRun: boolean;
+  total: number;
+  imported: number;
+  errors: ImportRowError[];
 }
 
 // ─── Response Envelopes ─────────────────────────────────────────────────────
@@ -90,7 +129,12 @@ export interface AuditEntry {
   entityId: string;
   timestamp: string;
   performedBy: string;
-  changes: Record<string, { from: unknown; to: unknown }> | null;
+  /** Python backends: one entry per write, with the fields that changed. */
+  changes?: Record<string, { from: unknown; to: unknown }> | null;
+  /** Spring backends with `trackFields`: one entry per changed field. */
+  field?: string | null;
+  oldValue?: unknown;
+  newValue?: unknown;
 }
 
 export interface AuditResponse {
@@ -114,10 +158,27 @@ export type Unsubscribe = () => void;
 
 // ─── Errors ─────────────────────────────────────────────────────────────────
 
-export interface ErrorResponseBody {
-  error: string;
-  status: number;
+export interface FieldProblem {
+  field: string;
+  message: string;
 }
+
+/** What every FlashAPI backend answers when it refuses (RFC 9457, `application/problem+json`). */
+export interface ProblemDocument {
+  type: string;
+  title: string;
+  status: number;
+  detail: string;
+  instance?: string;
+  code: string;
+  correlationId?: string;
+  details?: FieldProblem[];
+  /** Same text as `detail`, kept for clients written before the problem documents. */
+  error?: string;
+}
+
+/** @deprecated Use ProblemDocument. */
+export type ErrorResponseBody = ProblemDocument;
 
 // ─── Rate Limit ─────────────────────────────────────────────────────────────
 
@@ -132,12 +193,16 @@ export interface RateLimitInfo {
 export interface RequestConfig {
   method: string;
   path: string;
+  /** A `Location` the server sent, resolved against the base URL (same origin only). Replaces `path`. */
+  location?: string;
   body?: unknown;
   params?: Record<string, string>;
   signal?: AbortSignal;
   timeout?: number;
   responseType?: 'json' | 'blob';
   idempotencyKey?: string;
+  /** Statuses besides 2xx whose body is returned instead of thrown (an import report answers 422). */
+  okStatuses?: number[];
 }
 
 export interface HttpResponse<T = unknown> {

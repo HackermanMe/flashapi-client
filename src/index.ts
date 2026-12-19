@@ -7,6 +7,11 @@ export type {
   ListOptions,
   GetOptions,
   ExportOptions,
+  WriteOptions,
+  ImportOptions,
+  ImportMode,
+  ImportReport,
+  ImportRowError,
   FilterOperator,
   FieldFilters,
   Filters,
@@ -24,4 +29,6 @@ export type {
   Unsubscribe,
   RateLimitInfo,
   ErrorResponseBody,
+  ProblemDocument,
+  FieldProblem,
 } from './types.js';

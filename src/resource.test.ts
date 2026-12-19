@@ -254,3 +254,96 @@ describe('EntityResource', () => {
     });
   });
 });
+
+describe('EntityResource and the backends', () => {
+  let http: ReturnType<typeof createMockHttpClient>;
+  let resource: EntityResource<{ id: number; name: string }>;
+  const reply = (data: unknown, status = 200, headers: Record<string, string> = {}) =>
+    ({ data, status, headers: new Headers(headers), rateLimit: null });
+
+  beforeEach(() => {
+    http = createMockHttpClient();
+    resource = new EntityResource(http, 'products');
+  });
+
+  it('lets every write carry an idempotency key', async () => {
+    (http.request as ReturnType<typeof vi.fn>).mockResolvedValue(reply({ data: {} }));
+    const options = { idempotencyKey: 'k-1' };
+    await resource.update(1, { name: 'x' }, options);
+    await resource.delete(1, options);
+    await resource.restore(1, options);
+    await resource.bulkCreate([{ name: 'x' }], options);
+    await resource.bulkUpdate([{ id: 1, name: 'x' }], options);
+    await resource.bulkDelete([1], options);
+    const calls = (http.request as ReturnType<typeof vi.fn>).mock.calls;
+    expect(calls.map((c) => c[0].idempotencyKey)).toEqual(Array(6).fill('k-1'));
+  });
+
+  it('imports a file and returns the report, also when nothing was written', async () => {
+    const report = { dryRun: true, total: 2, imported: 0, errors: [{ row: 3, column: 'price', code: 'INVALID_NUMBER', message: 'x' }] };
+    (http.request as ReturnType<typeof vi.fn>).mockResolvedValue(reply(report, 422));
+    const file = new Blob(['name,price\nbolt,1\n'], { type: 'text/csv' });
+
+    const result = await resource.import(file, { dryRun: true, mode: 'partial', fileName: 'p.csv', idempotencyKey: 'k' });
+
+    expect(result).toEqual(report);
+    const config = (http.request as ReturnType<typeof vi.fn>).mock.calls[0]![0];
+    expect(config).toMatchObject({
+      method: 'POST', path: 'products/import', params: { dryRun: 'true', mode: 'partial' },
+      okStatuses: [422], idempotencyKey: 'k',
+    });
+    expect(config.body).toBeInstanceOf(FormData);
+    expect((config.body as FormData).get('file')).toBeInstanceOf(Blob);
+    expect(((config.body as FormData).get('file') as File).name).toBe('p.csv');
+  });
+
+  it('sends nothing but the file when no option is given', async () => {
+    (http.request as ReturnType<typeof vi.fn>).mockResolvedValue(reply({ dryRun: false, total: 0, imported: 0, errors: [] }));
+    await resource.import(new Blob(['name\n']));
+    expect((http.request as ReturnType<typeof vi.fn>).mock.calls[0]![0].params).toBeUndefined();
+  });
+
+  it('downloads the template of an import', async () => {
+    const blob = new Blob(['name;price']);
+    (http.request as ReturnType<typeof vi.fn>).mockResolvedValue(reply(blob));
+    expect(await resource.importTemplate('xlsx')).toBe(blob);
+    expect((http.request as ReturnType<typeof vi.fn>).mock.calls[0]![0]).toMatchObject({
+      method: 'GET', path: 'products/import/template', params: { format: 'xlsx' }, responseType: 'blob',
+    });
+  });
+
+  it('exports only the fields asked for', async () => {
+    (http.request as ReturnType<typeof vi.fn>).mockResolvedValue(reply(new Blob(['x'])));
+    await resource.export({ format: 'csv', fields: ['name', 'price'] });
+    expect((http.request as ReturnType<typeof vi.fn>).mock.calls[0]![0].params).toEqual({ format: 'csv', fields: 'name,price' });
+  });
+
+  it('waits for an export that runs in the background', async () => {
+    const file = new Blob(['rows']);
+    (http.request as ReturnType<typeof vi.fn>)
+      .mockResolvedValueOnce(reply(new Blob(['']), 202, { Location: '/api/exports/jobs/7' }))
+      .mockResolvedValueOnce(reply({ status: 'RUNNING' }))
+      .mockResolvedValueOnce(reply({ status: 'DONE', rows: 50000 }))
+      .mockResolvedValueOnce(reply(file));
+
+    expect(await resource.export({ format: 'xlsx', pollInterval: 0 })).toBe(file);
+
+    const calls = (http.request as ReturnType<typeof vi.fn>).mock.calls.map((c) => c[0]);
+    expect(calls[1]).toMatchObject({ method: 'GET', location: '/api/exports/jobs/7' });
+    expect(calls[3]).toMatchObject({ method: 'GET', location: '/api/exports/jobs/7/file', responseType: 'blob' });
+  });
+
+  it('reports an export that failed', async () => {
+    (http.request as ReturnType<typeof vi.fn>)
+      .mockResolvedValueOnce(reply(new Blob(['']), 202, { Location: '/api/exports/jobs/7' }))
+      .mockResolvedValueOnce(reply({ status: 'FAILED' }));
+    await expect(resource.export({ format: 'csv', pollInterval: 0 })).rejects.toThrow(/failed/i);
+  });
+
+  it('gives up on an export that never ends', async () => {
+    (http.request as ReturnType<typeof vi.fn>)
+      .mockResolvedValueOnce(reply(new Blob(['']), 202, { Location: '/api/exports/jobs/7' }))
+      .mockResolvedValue(reply({ status: 'RUNNING' }));
+    await expect(resource.export({ format: 'csv', pollInterval: 0, maxWait: 20 })).rejects.toThrow(/did not finish/i);
+  });
+});

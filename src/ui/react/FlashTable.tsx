@@ -238,7 +238,7 @@ export function FlashTable<T = any>(props: FlashTableProps<T>) {
 
 function renderCell<T>(col: ColumnDef<T>, value: any, row: T): ReactNode {
   if (col.render) return col.render(value, row);
-  if (value === null || value === undefined) return '—';
+  if (value === null || value === undefined) return '-';
 
   switch (col.type) {
     case 'boolean':
