@@ -197,3 +197,103 @@ describe('HttpClient', () => {
     expect(globalThis.fetch).not.toHaveBeenCalled();
   });
 });
+
+describe('HttpClient and the backends', () => {
+  let originalFetch: typeof globalThis.fetch;
+
+  beforeEach(() => {
+    originalFetch = globalThis.fetch;
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  const API = 'http://localhost:8080/api';
+  const firstCall = () => (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls[0]!;
+
+  it('reads a problem document', async () => {
+    globalThis.fetch = mockFetch([{ status: 400, body: {
+      type: 'about:blank', title: 'Bad Request', status: 400, detail: 'Validation failed',
+      code: 'VALIDATION_FAILED', correlationId: 'c-1', error: 'Validation failed',
+      details: [{ field: 'price', message: 'must be greater than 0' }],
+    } }]);
+    const error = await new HttpClient({ baseUrl: API, retries: 0 })
+      .request({ method: 'POST', path: 'products' }).catch((e) => e as HttpError);
+    expect(error).toBeInstanceOf(HttpError);
+    expect(error.message).toBe('Validation failed');
+    expect(error.code).toBe('VALIDATION_FAILED');
+    expect(error.correlationId).toBe('c-1');
+    expect(error.details).toEqual([{ field: 'price', message: 'must be greater than 0' }]);
+  });
+
+  it('still reads the error of a backend older than the problem documents', async () => {
+    globalThis.fetch = mockFetch([{ status: 404, body: { error: 'Not found', status: 404 } }]);
+    const error = await new HttpClient({ baseUrl: API, retries: 0 })
+      .request({ method: 'GET', path: 'products/9' }).catch((e) => e as HttpError);
+    expect(error.message).toBe('Not found');
+    expect(error.code).toBeUndefined();
+    expect(error.details).toEqual([]);
+  });
+
+  it('sends no trailing slash unless asked to', async () => {
+    globalThis.fetch = mockFetch([{ status: 200, body: {} }, { status: 200, body: {} }]);
+    await new HttpClient({ baseUrl: API }).request({ method: 'GET', path: 'products' });
+    await new HttpClient({ baseUrl: API, trailingSlash: true }).request({ method: 'GET', path: 'products' });
+    const calls = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls;
+    expect([calls[0]![0], calls[1]![0]]).toEqual([`${API}/products`, `${API}/products/`]);
+  });
+
+  it('does not repeat a create it cannot tell apart from the first one', async () => {
+    globalThis.fetch = mockFetch([{ status: 503, body: null }, { status: 201, body: { data: {} } }]);
+    const request = new HttpClient({ baseUrl: API }).request({ method: 'POST', path: 'products', body: {} });
+    request.catch(() => undefined);
+    await vi.runAllTimersAsync();
+    await expect(request).rejects.toBeInstanceOf(HttpError);
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('repeats a create that carries an idempotency key, and an update', async () => {
+    globalThis.fetch = mockFetch([{ status: 503, body: null }, { status: 201, body: { data: {} } }]);
+    const keyed = new HttpClient({ baseUrl: API }).request({ method: 'POST', path: 'products', body: {}, idempotencyKey: 'k' });
+    await vi.runAllTimersAsync();
+    await keyed;
+    expect(globalThis.fetch).toHaveBeenCalledTimes(2);
+
+    globalThis.fetch = mockFetch([{ status: 502, body: null }, { status: 200, body: { data: {} } }]);
+    const update = new HttpClient({ baseUrl: API }).request({ method: 'PUT', path: 'products/1', body: {} });
+    await vi.runAllTimersAsync();
+    await update;
+    expect(globalThis.fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('still repeats a create the server refused because of the rate limit', async () => {
+    globalThis.fetch = mockFetch([{ status: 429, body: null, headers: { 'Retry-After': '1' } }, { status: 201, body: { data: {} } }]);
+    const request = new HttpClient({ baseUrl: API }).request({ method: 'POST', path: 'products', body: {} });
+    await vi.runAllTimersAsync();
+    await request;
+    expect(globalThis.fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('sends a form as it is, without a JSON content type', async () => {
+    globalThis.fetch = mockFetch([{ status: 200, body: {} }]);
+    const form = new FormData();
+    form.append('file', new Blob(['name\nbolt\n']), 'p.csv');
+    await new HttpClient({ baseUrl: API }).request({ method: 'POST', path: 'products/import', body: form });
+    const init = firstCall()[1] as RequestInit;
+    expect(init.body).toBe(form);
+    expect((init.headers as Headers).has('Content-Type')).toBe(false);
+  });
+
+  it('hands back the body of a status the caller expects', async () => {
+    globalThis.fetch = mockFetch([{ status: 422, body: { total: 1, imported: 0, errors: [] } }]);
+    const result = await new HttpClient({ baseUrl: API }).request<{ total: number }>({
+      method: 'POST', path: 'products/import', okStatuses: [422],
+    });
+    expect(result.status).toBe(422);
+    expect(result.data.total).toBe(1);
+  });
+});

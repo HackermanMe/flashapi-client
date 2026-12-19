@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { FormController } from './form-controller.js';
 import type { FormConfig } from './types.js';
+import { HttpError } from '../errors.js';
 
 function createMockClient(responseData: any = { id: 1 }) {
   const mockResource = {
@@ -223,5 +224,16 @@ describe('FormController', () => {
     expect(listener).toHaveBeenCalledWith(expect.objectContaining({
       values: { name: 'Test' },
     }));
+  });
+
+  it('shows the fields the server refused under their inputs', async () => {
+    const { client, resource } = createMockClient();
+    resource.create.mockRejectedValue(new HttpError(400, 'Bad Request', {
+      code: 'VALIDATION_FAILED', detail: 'Validation failed',
+      details: [{ field: 'name', message: 'must not be blank' }, { field: 'other', message: 'ignored: not a field of the form' }],
+    }));
+    const ctrl = new FormController({ client, entity: 'students', fields: [{ key: 'name', label: 'Name' }] });
+    expect(await ctrl.submit()).toBe(false);
+    expect(ctrl.getState().errors).toEqual({ name: 'must not be blank' });
   });
 });

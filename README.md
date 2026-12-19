@@ -102,6 +102,10 @@ const client = new FlashClient({
   // Timeouts & retries (optional)
   timeout: 30000,    // Default: 30s
   retries: 3,        // Default: 3 (retries on 429, 502, 503, 504)
+                     // A POST is repeated after a 5xx or a network error only if it carries an idempotencyKey
+
+  // Django URLs end with a slash, Spring, FastAPI and Flask ones do not
+  trailingSlash: false,
 
   // Debug (optional)
   debug: false,
@@ -149,8 +153,11 @@ try {
   await products.get(999);
 } catch (error) {
   if (error instanceof HttpError) {
-    console.log(error.status);    // 404
-    console.log(error.message);   // "Not found"
+    console.log(error.status);        // 404
+    console.log(error.message);       // "Product not found" (the `detail` of the server)
+    console.log(error.code);          // "NOT_FOUND": decide on this, it never changes
+    console.log(error.details);       // [{ field: 'price', message: '...' }] for a VALIDATION_FAILED
+    console.log(error.correlationId); // to find the request in the logs of the server
   }
   if (error instanceof RateLimitError) {
     console.log(error.rateLimit); // { limit, remaining, reset }

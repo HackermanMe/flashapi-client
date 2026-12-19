@@ -24,6 +24,7 @@ A step-by-step guide to using the SDK in a real project. Covers authentication, 
 - [Relations (expand)](#relations-expand)
 - [Soft delete and restore](#soft-delete-and-restore)
 - [Bulk operations](#bulk-operations)
+- [File import](#file-import)
 - [File export](#file-export)
 - [Audit history](#audit-history)
 - [Real-time WebSocket](#real-time-websocket)
@@ -157,6 +158,16 @@ console.log(meta);  // { page: 0, size: 20, totalElements: 1, totalPages: 1 }
 ```
 
 That's it. No config, no middleware, no boilerplate.
+
+---
+
+## Trailing slash
+
+The SDK calls `{baseUrl}/{entity}`. Django's URLs end with a slash (`/api/products/`): set `trailingSlash: true`. With Spring, FastAPI and Flask leave it off (Flask answers `404` to a slash it does not know, FastAPI redirects).
+
+```typescript
+const client = new FlashClient({ baseUrl: 'http://localhost:8000/api', trailingSlash: true });
+```
 
 ---
 
@@ -491,6 +502,33 @@ const deleted = await products.bulkDelete([1, 2, 3]);
 console.log(deleted.meta); // { total: 3, succeeded: 3, failed: 0 }
 ```
 
+Every write takes `{ idempotencyKey }` before the signal, so that a repeated request counts once:
+
+```typescript
+await products.bulkCreate(items, { idempotencyKey: crypto.randomUUID() });
+await products.update(1, { price: 24.99 }, { idempotencyKey: key });
+```
+
+A request that sends more items than the server accepts is refused with `413` (`TOO_MANY_ITEMS`).
+
+---
+
+## File import
+
+The entity must be `importable` on the server. The first row of the file names the fields:
+
+```typescript
+const template = await products.importTemplate('xlsx');          // an empty file with the right columns
+
+const dry = await products.import(file, { dryRun: true });       // check every row, write nothing
+console.log(dry.errors);  // [{ row: 3, column: 'price', code: 'INVALID_NUMBER', message: '...' }]
+
+const report = await products.import(file, { mode: 'partial' }); // keep the valid rows
+console.log(report); // { dryRun: false, total: 120, imported: 118, errors: [...] }
+```
+
+`row` is the row of the spreadsheet, the header being row 1. With the default `mode: 'all'`, one bad row refuses the whole file: nothing is written and `imported` is `0`, but you still get the report. A file the server cannot use at all (unknown column, not UTF-8, too many rows) throws an `HttpError` with a `code` such as `UNKNOWN_COLUMN` or `TOO_MANY_ROWS`.
+
 ---
 
 ## File export
@@ -519,7 +557,9 @@ function downloadBlob(blob: Blob, filename: string) {
 downloadBlob(xlsxBlob, 'products.xlsx');
 ```
 
-Available formats: `'csv'`, `'xlsx'`, `'pdf'`.
+Available formats: `'csv'`, `'xlsx'`, `'pdf'`. `fields: ['name', 'price']` keeps only those columns (Python backends).
+
+A Spring backend may run a large export in the background. `export()` then waits for the job and gives you the file; `pollInterval` (default 1000 ms) and `maxWait` (default 5 minutes) tune the wait, and the signal cancels it.
 
 ---
 
@@ -602,9 +642,12 @@ try {
 } catch (error) {
   if (error instanceof HttpError) {
     // Server returned an error (4xx or 5xx)
-    console.log(error.status);     // 404
-    console.log(error.message);    // "Not found"
-    console.log(error.body);       // { error: "Not found", status: 404 }
+    console.log(error.status);         // 404
+    console.log(error.message);        // "Product not found" (written for the user, in their language)
+    console.log(error.code);           // "NOT_FOUND": a code never changes, decide on it
+    console.log(error.details);        // refused fields: [{ field: 'price', message: '...' }]
+    console.log(error.correlationId);  // identifies the request in the logs of the server
+    console.log(error.body);           // the whole problem document (RFC 9457)
 
     switch (error.status) {
       case 401: // Token invalid or expired → redirect to login
@@ -637,6 +680,8 @@ try {
   }
 }
 ```
+
+FlashAPI backends answer every refusal with an `application/problem+json` document. A backend older than that only sends `{ error, status }`: `message` and `status` still work, `code` is `undefined` and `details` is empty. A form from `FlashForm` or `useForm` shows `details` under their inputs by itself.
 
 **Error hierarchy:**
 ```

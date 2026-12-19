@@ -1,4 +1,4 @@
-import type { RateLimitInfo } from './types.js';
+import type { FieldProblem, ProblemDocument, RateLimitInfo } from './types.js';
 
 export class FlashError extends Error {
   constructor(message: string) {
@@ -11,16 +11,25 @@ export class HttpError extends FlashError {
   readonly status: number;
   readonly statusText: string;
   readonly body: unknown;
+  /** Stable code of the refusal (`NOT_FOUND`, `VALIDATION_FAILED`...). Decide on this, not on the text. */
+  readonly code?: string;
+  /** The refused fields of a `VALIDATION_FAILED`, empty otherwise. */
+  readonly details: FieldProblem[];
+  /** Identifies the request in the logs of the server. */
+  readonly correlationId?: string;
 
   constructor(status: number, statusText: string, body: unknown) {
-    const message = typeof body === 'object' && body !== null && 'error' in body
-      ? (body as { error: string }).error
-      : `HTTP ${status}: ${statusText}`;
-    super(message);
+    const problem: Partial<ProblemDocument> = typeof body === 'object' && body !== null ? body : {};
+    // `error` is what backends older than the problem documents send
+    const text = problem.detail ?? problem.error;
+    super(typeof text === 'string' ? text : `HTTP ${status}: ${statusText}`);
     this.name = 'HttpError';
     this.status = status;
     this.statusText = statusText;
     this.body = body;
+    this.code = typeof problem.code === 'string' ? problem.code : undefined;
+    this.details = Array.isArray(problem.details) ? problem.details : [];
+    this.correlationId = typeof problem.correlationId === 'string' ? problem.correlationId : undefined;
   }
 }
 

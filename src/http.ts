@@ -59,6 +59,7 @@ export class HttpClient {
   private readonly defaultTimeout: number;
   private readonly retries: number;
   private readonly debug: boolean;
+  private readonly trailingSlash: boolean;
   private readonly logger: (message: string, context?: Record<string, unknown>) => void;
 
   constructor(config: FlashClientConfig) {
@@ -67,6 +68,7 @@ export class HttpClient {
     this.defaultTimeout = config.timeout ?? 30000;
     this.retries = config.retries ?? 3;
     this.debug = config.debug ?? false;
+    this.trailingSlash = config.trailingSlash ?? false;
     this.logger = config.logger ?? console.debug;
   }
 
@@ -77,9 +79,12 @@ export class HttpClient {
   }
 
   async request<T>(config: RequestConfig): Promise<HttpResponse<T>> {
-    const url = this.buildUrl(config.path, config.params);
+    const url = config.location ? this.resolveLocation(config.location, config.params) : this.buildUrl(config.path, config.params);
     const timeout = config.timeout ?? this.defaultTimeout;
     const retryConfig = getRetryConfig(this.retries);
+
+    // A create the server may already have done must not be sent again, unless it can recognise it
+    const canRepeat = config.method !== 'POST' || config.idempotencyKey !== undefined;
 
     let lastError: Error | undefined;
 
@@ -98,7 +103,9 @@ export class HttpClient {
       try {
         this.log(`${config.method} ${config.path}`, { attempt });
 
-        const headers = new Headers({ 'Content-Type': 'application/json' });
+        // a form sets its own content type, with the boundary
+        const isForm = typeof FormData !== 'undefined' && config.body instanceof FormData;
+        const headers = new Headers(isForm ? {} : { 'Content-Type': 'application/json' });
 
         // Add Idempotency-Key header if provided (prevents duplicate operations)
         if (config.idempotencyKey) {
@@ -110,7 +117,7 @@ export class HttpClient {
         const response = await fetch(url, {
           method: config.method,
           headers: authedHeaders,
-          body: config.body !== undefined ? JSON.stringify(config.body) : undefined,
+          body: config.body === undefined ? undefined : isForm ? (config.body as FormData) : JSON.stringify(config.body),
           signal: controller.signal,
         });
 
@@ -141,10 +148,10 @@ export class HttpClient {
           return { data: undefined as T, status: 204, headers: response.headers, rateLimit };
         }
 
-        if (!response.ok) {
+        if (!response.ok && !config.okStatuses?.includes(response.status)) {
           const body = await response.json().catch(() => null);
 
-          if (isRetryable(response.status) && attempt < retryConfig.maxRetries) {
+          if (isRetryable(response.status) && canRepeat && attempt < retryConfig.maxRetries) {
             const delay = computeDelay(attempt, retryConfig);
             this.log(`HTTP ${response.status}, retrying in ${Math.round(delay)}ms`);
             await sleep(delay, signal);
@@ -175,7 +182,7 @@ export class HttpClient {
           throw new TimeoutError(timeout);
         }
 
-        if (attempt < retryConfig.maxRetries) {
+        if (canRepeat && attempt < retryConfig.maxRetries) {
           const delay = computeDelay(attempt, retryConfig);
           this.log(`Network error, retrying in ${Math.round(delay)}ms`);
           await sleep(delay, config.signal);
@@ -190,9 +197,19 @@ export class HttpClient {
     throw lastError ?? new NetworkError(new Error('Max retries exceeded'));
   }
 
+  private resolveLocation(location: string, params?: Record<string, string>): string {
+    const base = new URL(this.baseUrl);
+    const url = new URL(location, base);
+    if (url.origin !== base.origin) {
+      throw new Error(`Refusing to follow ${url.origin}: it is not ${base.origin}`);
+    }
+    for (const [key, value] of Object.entries(params ?? {})) url.searchParams.set(key, value);
+    return url.toString();
+  }
+
   private buildUrl(path: string, params?: Record<string, string>): string {
     const encodedPath = path.split('/').map(segment => encodeURIComponent(segment)).join('/');
-    const url = new URL(`${this.baseUrl}/${encodedPath}/`);
+    const url = new URL(`${this.baseUrl}/${encodedPath}${this.trailingSlash ? '/' : ''}`);
 
     if (params) {
       for (const [key, value] of Object.entries(params)) {

@@ -1,3 +1,4 @@
+import { HttpError } from '../errors.js';
 import { EntityResource } from '../resource.js';
 import type { FieldDef, FormConfig, FormMode, FormState } from './types.js';
 
@@ -103,7 +104,13 @@ export class FormController<T = any> {
       this.config.onSuccess?.(result.data);
       return true;
     } catch (error: any) {
-      this.update({ submitting: false });
+      // the fields the server refused show under their inputs
+      const errors: Partial<Record<keyof T & string, string>> = {};
+      const known = new Set(this.config.fields.map((f) => f.key as string));
+      for (const { field, message } of error instanceof HttpError ? error.details : []) {
+        if (known.has(field)) errors[field as keyof T & string] = message;
+      }
+      this.update(Object.keys(errors).length > 0 ? { submitting: false, errors } : { submitting: false });
       this.config.onError?.(error);
       return false;
     }
