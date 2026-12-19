@@ -1,4 +1,4 @@
-# @flashapi/client — Complete Guide
+# @flashapi/client: Complete Guide
 
 A step-by-step guide to using the SDK in a real project. Covers authentication, every feature, error handling, and framework integration with concrete, copy-pasteable examples.
 
@@ -10,7 +10,7 @@ A step-by-step guide to using the SDK in a real project. Covers authentication, 
 - [Prerequisites](#prerequisites)
 - [Installation](#installation)
 - [5-Minute Quickstart (end-to-end)](#5-minute-quickstart-end-to-end)
-- [Entity naming — what string do I pass?](#entity-naming--what-string-do-i-pass)
+- [Entity naming - what string do I pass?](#entity-naming-what-string-do-i-pass)
 - [Authentication](#authentication)
   - [No auth (public API)](#no-auth-public-api)
   - [Bearer token (JWT)](#bearer-token-jwt)
@@ -32,7 +32,7 @@ A step-by-step guide to using the SDK in a real project. Covers authentication, 
 - [Request cancellation](#request-cancellation)
 - [Rate limiting](#rate-limiting)
 - [Debug mode](#debug-mode)
-- [CORS — the #1 frontend issue](#cors--the-1-frontend-issue)
+- [CORS - the #1 frontend issue](#cors-the-1-frontend-issue)
 - [Using with React](#using-with-react)
 - [Using with Angular](#using-with-angular)
 - [Using with Vue](#using-with-vue)
@@ -63,9 +63,9 @@ It handles:
 - Auth header injection (Bearer, API Key, or custom)
 
 It does **NOT** handle:
-- Login, register, OAuth flows — that's your app's responsibility
-- Caching / deduplication — use React Query, SWR, or TanStack Query for that
-- State management — it's a transport layer, not a store
+- Login, register, OAuth flows - that's your app's responsibility
+- Caching / deduplication - use React Query, SWR, or TanStack Query for that
+- State management - it's a transport layer, not a store
 
 ---
 
@@ -73,13 +73,13 @@ It does **NOT** handle:
 
 Before using this SDK, you need:
 
-1. **A running FlashAPI backend** — either:
+1. **A running FlashAPI backend** - either:
    - Python: `pip install flashapi` ([docs](https://github.com/HackermanMe/flashapi))
    - Java: `io.github.hackermanme:spring-flashapi` ([docs](https://github.com/HackermanMe/spring-flashapi))
 
 2. **Node.js 18+** (for native `fetch` support)
 
-3. **If your frontend and backend run on different origins** (e.g. `localhost:3000` → `localhost:8000`), you must configure CORS on the backend. See [CORS section](#cors--the-1-frontend-issue).
+3. **If your frontend and backend run on different origins** (e.g. `localhost:3000` → `localhost:8000`), you must configure CORS on the backend. See [CORS section](#cors-the-1-frontend-issue).
 
 ---
 
@@ -171,7 +171,7 @@ const client = new FlashClient({ baseUrl: 'http://localhost:8000/api', trailingS
 
 ---
 
-## Entity naming — what string do I pass?
+## Entity naming: what string do I pass?
 
 ```typescript
 const products = client.entity<Product>('products');
@@ -204,7 +204,7 @@ If the backend exposes public models (no `access` restriction):
 const client = new FlashClient({
   baseUrl: 'http://localhost:8000/api',
 });
-// No auth config needed — requests go without auth headers
+// No auth config needed - requests go without auth headers
 ```
 
 ### Bearer token (JWT)
@@ -219,7 +219,7 @@ const client = new FlashClient({
 // Every request sends: Authorization: Bearer eyJhbGciOiJIUzI1NiIs...
 ```
 
-**Where does the token come from?** You obtain it yourself — the SDK does NOT do login. Typical flow:
+**Where does the token come from?** You obtain it yourself - the SDK does NOT do login. Typical flow:
 
 ```typescript
 // Step 1: Login (YOUR code, not the SDK)
@@ -236,7 +236,7 @@ const client = new FlashClient({
   auth: { type: 'bearer', token: access_token },
 });
 
-// Step 3: Use the SDK — auth is automatic
+// Step 3: Use the SDK - auth is automatic
 const orders = client.entity<Order>('orders');
 const myOrders = await orders.list(); // Only returns YOUR orders (if backend uses scope="owner")
 ```
@@ -288,7 +288,7 @@ const client = new FlashClient({
 
 ### Changing credentials after creation
 
-The `type: 'bearer'` and `type: 'header'` configs are static — the token is captured at creation time. If the token can change during the app's lifetime, use `type: 'custom'`:
+The `type: 'bearer'` and `type: 'header'` configs are static - the token is captured at creation time. If the token can change during the app's lifetime, use `type: 'custom'`:
 
 ```typescript
 // This WON'T auto-update:
@@ -323,7 +323,7 @@ interface Product {
 
 const products = client.entity<Product>('products');
 
-// CREATE — returns { data: Product }
+// CREATE - returns { data: Product }
 const { data: created } = await products.create({
   name: 'Mechanical keyboard',
   price: 89.99,
@@ -332,15 +332,15 @@ const { data: created } = await products.create({
 });
 console.log(created.id); // 42
 
-// READ one — returns { data: Product }
+// READ one - returns { data: Product }
 const { data: product } = await products.get(42);
 console.log(product.name); // "Mechanical keyboard"
 
-// UPDATE — returns { data: Product } with updated fields
+// UPDATE - returns { data: Product } with updated fields
 const { data: updated } = await products.update(42, { price: 79.99 });
 console.log(updated.price); // 79.99
 
-// DELETE — returns nothing (HTTP 204)
+// DELETE - returns nothing (HTTP 204)
 await products.delete(42);
 ```
 
@@ -465,7 +465,7 @@ const result = await products.list({ expand: 'category', page: 0 });
 If the backend has `soft_delete=True` on the model:
 
 ```typescript
-// Delete (soft) — marked as deleted, not destroyed
+// Delete (soft) - marked as deleted, not destroyed
 await products.delete(42);
 
 // List deleted items
@@ -709,7 +709,7 @@ controller.abort();
 // The promise rejects with a DOMException (name: 'AbortError')
 ```
 
-**Practical example — search with debounce:**
+**Practical example - search with debounce:**
 
 ```typescript
 let currentController: AbortController | null = null;
@@ -726,7 +726,7 @@ async function onSearchInput(query: string) {
     );
     renderResults(results.data);
   } catch (error) {
-    // AbortError is expected when we cancel — ignore it
+    // AbortError is expected when we cancel - ignore it
     if (error instanceof DOMException && error.name === 'AbortError') return;
     throw error;
   }
@@ -796,7 +796,7 @@ const client = new FlashClient({
 
 ---
 
-## CORS — the #1 frontend issue
+## CORS: the #1 frontend issue
 
 If your frontend runs on a different origin than your backend (e.g., `http://localhost:3000` → `http://localhost:8000`), the browser will block requests unless the backend sends CORS headers.
 
@@ -838,7 +838,7 @@ CORS(app, origins=["http://localhost:3000"])
 ```
 
 **Java (Spring Boot):**
-The spring-flashapi library handles this — check its docs.
+The spring-flashapi library handles this - check its docs.
 
 ---
 
@@ -896,7 +896,7 @@ function ProductList() {
 
   return (
     <ul>
-      {products.map(p => <li key={p.id}>{p.name} — ${p.price}</li>)}
+      {products.map(p => <li key={p.id}>{p.name} - ${p.price}</li>)}
     </ul>
   );
 }
@@ -919,7 +919,7 @@ function ProductList() {
 
   return (
     <ul>
-      {data!.data.map(p => <li key={p.id}>{p.name} — ${p.price}</li>)}
+      {data!.data.map(p => <li key={p.id}>{p.name} - ${p.price}</li>)}
     </ul>
   );
 }
@@ -988,7 +988,7 @@ function ProductPage() {
       <ul>
         {products.data.map(p => (
           <li key={p.id}>
-            {p.name} — ${p.price}
+            {p.name} - ${p.price}
             <button onClick={() => products.update(p.id, { price: p.price + 1 })}>+$1</button>
             <button onClick={() => products.remove(p.id)}>Delete</button>
           </li>
@@ -1009,7 +1009,7 @@ function ProductPage() {
 `useFlashEntity` features:
 - **Real-time**: when `realtime: true`, WebSocket events (`ENTITY_CREATED`, `ENTITY_UPDATED`, `ENTITY_DELETED`) automatically update the local data without refetching.
 - **Optimistic updates**: when `optimistic: true`, `create()`, `update()`, `remove()` update the UI instantly. If the server rejects, it auto-rollbacks.
-- **Debounced search**: `setSearch()` is internally debounced (300ms) — safe to call on every keystroke.
+- **Debounced search**: `setSearch()` is internally debounced (300ms) - safe to call on every keystroke.
 - **Polling fallback**: pass `pollInterval: 5000` instead of `realtime` for backends without WebSocket.
 - **Pagination/sort/filter**: `setPage()`, `setSort()`, `setFilters()` trigger automatic refetch.
 
@@ -1019,7 +1019,7 @@ function ProductPage() {
 
 Angular uses the SDK's core directly (no sub-path import needed). Wrap `FlashClient` in an Angular service for dependency injection:
 
-**Step 1 — Create a service:**
+**Step 1 - Create a service:**
 
 ```typescript
 // src/app/services/flash.service.ts
@@ -1055,7 +1055,7 @@ export class FlashService {
 }
 ```
 
-**Step 2 — Use in a component with debounced search:**
+**Step 2 - Use in a component with debounced search:**
 
 ```typescript
 // src/app/pages/students/students.component.ts
@@ -1132,7 +1132,7 @@ export class StudentsComponent implements OnInit, OnDestroy {
   constructor(private flash: FlashService) {}
 
   ngOnInit(): void {
-    // Debounced search — only fires after 300ms of inactivity
+    // Debounced search - only fires after 300ms of inactivity
     this.search$.pipe(
       debounceTime(300),
       distinctUntilChanged(),
@@ -1211,11 +1211,11 @@ export class StudentsComponent implements OnInit, OnDestroy {
 
 **Key points for Angular:**
 - Use RxJS `debounceTime(300)` + `distinctUntilChanged()` to prevent multiple requests while typing
-- Abort the previous request in `fetchData()` before starting a new one — this guarantees only the latest search result is shown
-- The SDK handles trailing slashes automatically — no need for Angular interceptors
+- Abort the previous request in `fetchData()` before starting a new one - this guarantees only the latest search result is shown
+- The SDK handles trailing slashes automatically - no need for Angular interceptors
 - Create the `FlashClient` once inside a service, not per-component
 
-**Step 3 — Create form (reactive forms):**
+**Step 3 - Create form (reactive forms):**
 
 ```typescript
 // src/app/pages/students/student-form.component.ts
@@ -1308,7 +1308,7 @@ export class StudentFormComponent implements OnInit {
 }
 ```
 
-**Step 4 — Bulk operations & export:**
+**Step 4 - Bulk operations & export:**
 
 ```typescript
 // In any component
@@ -1330,7 +1330,7 @@ async exportStudents(): Promise<void> {
 }
 ```
 
-**Step 5 — Real-time updates with WebSocket:**
+**Step 5 - Real-time updates with WebSocket:**
 
 ```typescript
 // In a component or service
@@ -1409,7 +1409,7 @@ onUnmounted(() => controller.abort());
   <p v-if="loading">Loading...</p>
   <p v-else-if="error">Error: {{ error }}</p>
   <ul v-else>
-    <li v-for="p in products" :key="p.id">{{ p.name }} — ${{ p.price }}</li>
+    <li v-for="p in products" :key="p.id">{{ p.name }} - ${{ p.price }}</li>
   </ul>
 </template>
 ```
@@ -1467,13 +1467,13 @@ client.subscribe('/topic/products', (event) => {
 });
 ```
 
-Node.js 21+ has native WebSocket — no extra package needed.
+Node.js 21+ has native WebSocket - no extra package needed.
 
 ---
 
 ## ESM vs CommonJS imports
 
-**ESM (recommended — default for modern projects):**
+**ESM (recommended - default for modern projects):**
 ```typescript
 import { FlashClient, HttpError } from '@flashapi/client';
 ```
@@ -1507,7 +1507,7 @@ The SDK retries automatically (3 times by default) on network errors, 502, 503, 
 
 ### How does multi-tenancy work on the frontend?
 
-You don't need to do anything special. The backend automatically filters data based on the user's token. User A only sees their tenant's data. User B only sees theirs. The SDK just sends the token — the backend enforces isolation.
+You don't need to do anything special. The backend automatically filters data based on the user's token. User A only sees their tenant's data. User B only sees theirs. The SDK just sends the token - the backend enforces isolation.
 
 ---
 
@@ -1531,7 +1531,7 @@ import '@flashapi/client/styles.css';
 import '@flashapi/client/styles.css';
 ```
 
-The styles work standalone — no Tailwind, Bootstrap, or CSS framework needed. They're minimal, neutral, and easy to override.
+The styles work standalone - no Tailwind, Bootstrap, or CSS framework needed. They're minimal, neutral, and easy to override.
 
 ---
 
@@ -1609,20 +1609,20 @@ export function StudentsPage() {
 | `pageSize` | `number` | `20` | Rows per page |
 | `defaultSort` | `{ key, direction }` | `null` | Initial sort |
 | `filters` | `Filters` | `{}` | Pre-applied filters (e.g. `{ status: { eq: 'active' } }`) |
-| `expand` | `string \| string[]` | — | Relations to expand (e.g. `'classroom'` or `['classroom', 'teacher']`) |
+| `expand` | `string \| string[]` | - | Relations to expand (e.g. `'classroom'` or `['classroom', 'teacher']`) |
 | `deletable` | `boolean` | `false` | Show delete button per row |
 | `editable` | `boolean` | `false` | Show edit button per row |
 | `creatable` | `boolean` | `false` | Show "Add" button in toolbar |
 | `exportable` | `boolean` | `false` | Show CSV/Excel/PDF export buttons |
 | `bulkActions` | `boolean` | `false` | Enable row checkboxes + bulk operations |
 | `actions` | `TableAction<T>[]` | `[]` | Custom action buttons per row |
-| `onEdit` | `(row: T) => void` | — | Called when edit button is clicked |
-| `onDelete` | `(row: T) => boolean \| Promise<boolean>` | — | Interceptor before delete; return `false` to cancel |
-| `onCreate` | `() => void` | — | Called when "Add" button is clicked |
-| `onBulkCreate` | `() => void` | — | Called when "Bulk add" button is clicked |
-| `confirmDelete` | `(row: T) => boolean \| Promise<boolean>` | — | Confirmation interceptor (controller-level) |
-| `confirmBulkDelete` | `(count: number) => boolean \| Promise<boolean>` | — | Confirmation before bulk delete |
-| `className` | `string` | — | CSS class on the root wrapper |
+| `onEdit` | `(row: T) => void` | - | Called when edit button is clicked |
+| `onDelete` | `(row: T) => boolean \| Promise<boolean>` | - | Interceptor before delete; return `false` to cancel |
+| `onCreate` | `() => void` | - | Called when "Add" button is clicked |
+| `onBulkCreate` | `() => void` | - | Called when "Bulk add" button is clicked |
+| `confirmDelete` | `(row: T) => boolean \| Promise<boolean>` | - | Confirmation interceptor (controller-level) |
+| `confirmBulkDelete` | `(count: number) => boolean \| Promise<boolean>` | - | Confirmation before bulk delete |
+| `className` | `string` | - | CSS class on the root wrapper |
 | `emptyMessage` | `string` | `'No data found'` | Message when table is empty |
 
 #### ColumnDef
@@ -1764,10 +1764,10 @@ Pass `mode="edit"`, an `id`, and `initialData`:
 | `entity` | `string` | **required** | Entity name |
 | `fields` | `FieldDef<T>[]` | **required** | Field definitions |
 | `mode` | `'create' \| 'edit'` | `'create'` | Form mode |
-| `id` | `string \| number` | — | Entity ID (required in edit mode) |
-| `initialData` | `Partial<T>` | — | Pre-fill values (edit mode) |
-| `onSuccess` | `(data: T) => void` | — | Called after successful submit |
-| `onError` | `(error: Error) => void` | — | Called on submission error |
+| `id` | `string \| number` | - | Entity ID (required in edit mode) |
+| `initialData` | `Partial<T>` | - | Pre-fill values (edit mode) |
+| `onSuccess` | `(data: T) => void` | - | Called after successful submit |
+| `onError` | `(error: Error) => void` | - | Called on submission error |
 | `submitLabel` | `string` | `'Submit'` | Submit button text |
 
 #### FieldDef
@@ -1782,10 +1782,10 @@ interface FieldDef<T> {
   placeholder?: string;
   disabled?: boolean;
   options?: { value: string | number; label: string }[];  // for 'select' type
-  entity?: string;    // for 'relation' — auto-fetches from this entity
-  display?: string;   // for 'relation' — field name to show as label
-  min?: number;       // for 'number' — minimum value
-  max?: number;       // for 'number' — maximum value
+  entity?: string;    // for 'relation' - auto-fetches from this entity
+  display?: string;   // for 'relation' - field name to show as label
+  min?: number;       // for 'number' - minimum value
+  max?: number;       // for 'number' - maximum value
   defaultValue?: any;
 }
 ```
@@ -1820,7 +1820,7 @@ function StudentsPage() {
         columns={columns}
         deletable
         onDelete={(student) => {
-          // Return a Promise — the table waits for your answer
+          // Return a Promise - the table waits for your answer
           return new Promise<boolean>((resolve) => {
             setConfirmTarget(student);
             setPendingResolve(() => resolve);
@@ -1851,8 +1851,8 @@ function StudentsPage() {
 
 | Prop | Where it runs | Purpose |
 |------|---------------|---------|
-| `onDelete` | In the React component, before the controller | UI-level interceptor — show your own popup |
-| `confirmDelete` | In the controller, after `onDelete` passes | Logic-level confirmation — useful with headless hook too |
+| `onDelete` | In the React component, before the controller | UI-level interceptor - show your own popup |
+| `confirmDelete` | In the controller, after `onDelete` passes | Logic-level confirmation - useful with headless hook too |
 
 Both must return `true` for the delete to proceed. If you only need a simple `window.confirm()`, use `confirmDelete` alone:
 
@@ -2137,11 +2137,11 @@ The SDK does NOT cache. For client-side caching (avoid refetching, stale-while-r
 - [SWR](https://swr.vercel.app/) (React)
 - Or any state management library
 
-These libraries complement the SDK — they call it, cache the results, and handle invalidation.
+These libraries complement the SDK - they call it, cache the results, and handle invalidation.
 
 ### What's the bundle size?
 
-**3.3 KB gzipped.** Zero dependencies. Tree-shakeable — if you don't use WebSocket, it's excluded from your bundle.
+**3.3 KB gzipped.** Zero dependencies. Tree-shakeable - if you don't use WebSocket, it's excluded from your bundle.
 
 ### Can I use it without TypeScript?
 

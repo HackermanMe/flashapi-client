@@ -13,7 +13,7 @@ Type-safe SDK client for any [FlashAPI](https://github.com/HackermanMe/flashapi)
 - **Rate limit handling** with automatic retry and jitter
 - **Cancellation** via AbortSignal
 - **Type-safe** generics throughout
-- **Isomorphic** — works in Browser and Node.js 18+
+- **Isomorphic** - works in Browser and Node.js 18+
 - **Zero dependencies**
 - **3.3 KB gzipped**
 
