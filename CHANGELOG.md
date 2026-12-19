@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.0.0](https://github.com/HackermanMe/flashapi-client/compare/v1.1.0...v2.0.0) (2026-12-19)
+
+
+### ⚠ BREAKING CHANGES
+
+* align the client with the problem documents, the import and the three backends ([#4](https://github.com/HackermanMe/flashapi-client/issues/4))
+
+### Features
+
+* align the client with the problem documents, the import and the three backends ([#4](https://github.com/HackermanMe/flashapi-client/issues/4)) ([896e838](https://github.com/HackermanMe/flashapi-client/commit/896e83868addfa024776ff1f25aeafec15e388e7))
+
 ## [1.1.0](https://github.com/HackermanMe/flashapi-client/compare/v1.0.0...v1.1.0) (2026-09-18)
 
 
