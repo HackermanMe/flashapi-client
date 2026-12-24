@@ -1,8 +1,8 @@
-import type { EventCallback, FlashEvent, Unsubscribe } from './types.js';
+import type { EventCallback, FlashEvent, TokenSource, Unsubscribe } from './types.js';
 
 interface WebSocketManagerConfig {
   baseUrl: string;
-  auth?: { token?: string };
+  auth?: { token?: TokenSource };
   WebSocketConstructor?: new (url: string) => WebSocket;
   reconnectBaseDelay?: number;
   reconnectMaxDelay?: number;
@@ -16,7 +16,7 @@ export class WebSocketManager {
   private ws: WebSocket | null = null;
   private state: ConnectionState = 'disconnected';
   private readonly wsUrl: string;
-  private readonly authToken: string | undefined;
+  private readonly authToken: TokenSource | undefined;
   private readonly WebSocketImpl: new (url: string) => WebSocket;
   private readonly reconnectBaseDelay: number;
   private readonly reconnectMaxDelay: number;
@@ -24,8 +24,10 @@ export class WebSocketManager {
   private readonly logger: (message: string, context?: Record<string, unknown>) => void;
 
   private readonly subscriptions = new Map<string, Set<EventCallback>>();
+  private readonly watchers = new Set<(connected: boolean) => void>();
   private reconnectAttempt = 0;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  private attempts = 0;
   private disposed = false;
 
   constructor(config: WebSocketManagerConfig) {
@@ -76,6 +78,19 @@ export class WebSocketManager {
     return this.state;
   }
 
+  /** Called at once, then each time the connection opens or closes. */
+  watch(watcher: (connected: boolean) => void): Unsubscribe {
+    this.watchers.add(watcher);
+    watcher(this.state === 'connected');
+    return () => { this.watchers.delete(watcher); };
+  }
+
+  private setState(state: ConnectionState): void {
+    const before = this.state === 'connected';
+    this.state = state;
+    if (before !== (state === 'connected')) for (const watcher of this.watchers) watcher(!before);
+  }
+
   private connect(): void {
     if (this.state !== 'disconnected') return;
 
@@ -85,22 +100,31 @@ export class WebSocketManager {
       );
     }
 
-    this.state = 'connecting';
+    this.setState('connecting');
     this.log('Connecting...');
 
+    if (typeof this.authToken !== 'function') return this.open(this.authToken);
+    const attempt = ++this.attempts;
+    (async () => (this.authToken as () => unknown)())().then(
+      (token) => { if (attempt === this.attempts) this.open(token as string | null | undefined); },
+      () => { if (attempt === this.attempts) this.lost(); },
+    );
+  }
+
+  private lost(): void {
+    this.setState('disconnected');
+    this.scheduleReconnect();
+  }
+
+  private open(token: string | null | undefined): void {
     try {
-      const url = this.authToken
-        ? `${this.wsUrl}?token=${encodeURIComponent(this.authToken)}`
-        : this.wsUrl;
-      this.ws = new this.WebSocketImpl(url);
-    } catch (e) {
-      this.state = 'disconnected';
-      this.scheduleReconnect();
-      return;
+      this.ws = new this.WebSocketImpl(token ? `${this.wsUrl}?token=${encodeURIComponent(token)}` : this.wsUrl);
+    } catch {
+      return this.lost();
     }
 
     this.ws.onopen = () => {
-      this.state = 'connected';
+      this.setState('connected');
       this.reconnectAttempt = 0;
       this.log('Connected');
 
@@ -119,8 +143,8 @@ export class WebSocketManager {
     };
 
     this.ws.onclose = () => {
-      this.state = 'disconnected';
       this.ws = null;
+      this.setState('disconnected');
       this.log('Disconnected');
 
       if (!this.disposed && this.subscriptions.size > 0) {
@@ -146,7 +170,8 @@ export class WebSocketManager {
       this.ws.close();
       this.ws = null;
     }
-    this.state = 'disconnected';
+    this.attempts++; // a token still awaited must not open a connection
+    this.setState('disconnected');
     this.reconnectAttempt = 0;
   }
 
@@ -167,17 +192,9 @@ export class WebSocketManager {
   }
 
   private dispatch(event: FlashEvent): void {
-    const globalTopic = '/topic/entities';
-    const entityTopic = `/topic/${event.entity?.toLowerCase()}`;
-
-    const globalCallbacks = this.subscriptions.get(globalTopic);
-    if (globalCallbacks) {
-      for (const cb of globalCallbacks) cb(event);
-    }
-
-    const entityCallbacks = this.subscriptions.get(entityTopic);
-    if (entityCallbacks) {
-      for (const cb of entityCallbacks) cb(event);
+    // a server older than `path` only names the class
+    for (const topic of new Set(['/topic/entities', `/topic/${event.entity?.toLowerCase()}`, `/topic/${event.path}`])) {
+      for (const callback of this.subscriptions.get(topic) ?? []) callback(event);
     }
   }
 

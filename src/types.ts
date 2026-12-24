@@ -1,7 +1,10 @@
 // ─── Auth ───────────────────────────────────────────────────────────────────
 
+/** A token, or a function that gives the current one: it is asked again for each request and each connection. */
+export type TokenSource = string | (() => string | null | undefined | Promise<string | null | undefined>);
+
 export type AuthConfig =
-  | { type: 'bearer'; token: string }
+  | { type: 'bearer'; token: TokenSource }
   | { type: 'header'; name: string; value: string }
   | { type: 'custom'; interceptor: (headers: Headers) => Headers | Promise<Headers> };
 
@@ -10,6 +13,11 @@ export type AuthConfig =
 export interface FlashClientConfig {
   baseUrl: string;
   auth?: AuthConfig;
+  /**
+   * Called on a 401, to renew the token: answer true and the request is sent again, once. Requests refused at the
+   * same time share one call. Use `fetch` in it, not this client.
+   */
+  onUnauthorized?: () => boolean | Promise<boolean>;
   timeout?: number;
   retries?: number;
   debug?: boolean;
@@ -119,9 +127,58 @@ export interface BulkMeta {
   failed: number;
 }
 
+export interface BulkError {
+  /** Position in what was sent. */
+  index: number;
+  code: string;
+  message: string;
+  details?: FieldProblem[];
+}
+
 export interface BulkResponse<T> {
   data: T[];
   meta: BulkMeta;
+  /** Why some of them failed. */
+  errors?: BulkError[];
+}
+
+// ─── Description of the entities ────────────────────────────────────────────
+
+export type EntityOperation = 'list' | 'read' | 'create' | 'update' | 'delete' | 'restore' | 'history' |
+  'export' | 'import' | 'bulk' | 'realtime';
+
+export interface FieldDescription {
+  name: string;
+  /** `string`, `integer`, `number`, `boolean`, `array`, `object`, or several of them */
+  type?: string | string[];
+  /** `date`, `date-time`, `time`, `email`, `uuid`... */
+  format?: string;
+  nullable?: boolean;
+  enum?: (string | number)[];
+  minLength?: number;
+  maxLength?: number;
+  minimum?: number;
+  maximum?: number;
+  pattern?: string;
+  multiline?: boolean;
+  /** A date that is a moment in time: it goes with its zone. */
+  zoned?: boolean;
+  /** Present in the answers. */
+  read: boolean;
+  create: boolean;
+  update: boolean;
+  required: boolean;
+  /** The field holds the key of a record of `path`, that `?expand=` includes in the answers. */
+  relation?: { path: string; key: string; expand?: string };
+}
+
+/** What the caller may do with an entity. */
+export interface EntityDescription {
+  path: string;
+  name: string;
+  key: string;
+  operations: EntityOperation[];
+  fields: FieldDescription[];
 }
 
 // ─── Audit ──────────────────────────────────────────────────────────────────
@@ -179,7 +236,10 @@ export type FlashEventType = 'ENTITY_CREATED' | 'ENTITY_UPDATED' | 'ENTITY_DELET
 
 export interface FlashEvent<T = unknown> {
   type: FlashEventType;
+  /** Name of the class: `Product` */
   entity: string;
+  /** Path of the entity: `products` (spring-flashapi 6, python-flashapi 0.6) */
+  path?: string;
   data: T;
   timestamp: string;
 }

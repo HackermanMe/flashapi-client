@@ -1,6 +1,6 @@
 # @flashapi/client
 
-> TypeScript client for a FlashAPI server (spring-flashapi in Java, python-flashapi in Python). Browser and Node.js 20 or later, no dependency. React and Vue tables, forms and hooks in @flashapi/client/react and @flashapi/client/vue.
+> TypeScript client for a FlashAPI server (spring-flashapi in Java, python-flashapi in Python). Browser and Node.js 20 or later, no dependency. React and Vue admin panel, tables, forms and hooks in @flashapi/client/react and @flashapi/client/vue.
 
 ```typescript
 import { FlashClient } from '@flashapi/client';
@@ -26,6 +26,10 @@ Facts that are easy to get wrong:
 - Errors are thrown: `HttpError` has `status`, `code` (stable, decide on it), `message`, `details` and `correlationId`.
 - A create is not repeated after a network error unless it has `{ idempotencyKey }`.
 - Every method takes an `AbortSignal` last.
+- A token that changes is a function: `token: () => getToken()`. `onUnauthorized` renews it on a 401.
+- All the records: `for await (const p of products.iterate())`.
+- Do not write a table or a form by hand: `<FlashAdmin client={client} />`, `<FlashTable client={client} entity="products" />` and `<FlashForm client={client} entity="products" id={42} />` build themselves from the server (spring-flashapi 6, python-flashapi 0.6). Import `@flashapi/client/styles.css` once.
+- Topics are the names of the URLs: `/topic/products`.
 
 ## Docs
 

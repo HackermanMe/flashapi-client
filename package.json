@@ -15,27 +15,27 @@
         "default": "./dist/index.js"
       },
       "require": {
-        "types": "./dist/index.d.cts",
+        "types": "./dist/cjs/index.d.ts",
         "default": "./dist/index.cjs"
       }
     },
     "./react": {
       "import": {
-        "types": "./dist/react.d.ts",
+        "types": "./dist/ui/react/index.d.ts",
         "default": "./dist/react.js"
       },
       "require": {
-        "types": "./dist/react.d.cts",
+        "types": "./dist/cjs/ui/react/index.d.ts",
         "default": "./dist/react.cjs"
       }
     },
     "./vue": {
       "import": {
-        "types": "./dist/vue.d.ts",
+        "types": "./dist/ui/vue/index.d.ts",
         "default": "./dist/vue.js"
       },
       "require": {
-        "types": "./dist/vue.d.cts",
+        "types": "./dist/cjs/ui/vue/index.d.ts",
         "default": "./dist/vue.cjs"
       }
     },
@@ -48,7 +48,7 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsup && tsc --emitDeclarationOnly --outDir dist && cp src/ui/styles.css dist/styles.css",
+    "build": "tsup && tsc --emitDeclarationOnly --outDir dist && node scripts/finish-build.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "tsc --noEmit && tsc -p tsconfig.node.json",
@@ -89,11 +89,16 @@
   "devDependencies": {
     "@types/node": "^26.1.2",
     "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.3.0",
+    "happy-dom": "^21.0.4",
     "react": "^19.0.0",
+    "react-dom": "^19.3.1",
     "tsup": "^8.5.1",
     "typescript": "^7.0.2",
     "vitest": "^4.1.10",
     "vue": "^3.5.0"
   },
-  "sideEffects": false
+  "sideEffects": [
+    "**/*.css"
+  ]
 }

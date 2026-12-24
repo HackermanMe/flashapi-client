@@ -1,49 +1,19 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useMemo } from 'react';
 import { FormController } from '../form-controller.js';
-import type { FieldDef, FormConfig, FormState } from '../types.js';
+import type { FieldDef, FormConfig } from '../types.js';
+import { useController } from './adapter.js';
 
+/** The state of a form, for one you draw yourself. */
 export function useFlashForm<T = any>(config: FormConfig<T>) {
-  const controllerRef = useRef<FormController<T> | null>(null);
-
-  if (!controllerRef.current) {
-    controllerRef.current = new FormController<T>(config);
-  }
-
-  const [state, setState] = useState<FormState<T>>(controllerRef.current.getState());
-
-  useEffect(() => {
-    const controller = controllerRef.current!;
-    const unsub = controller.subscribe(setState);
-    return () => {
-      unsub();
-      controller.destroy();
-    };
-  }, []);
-
-  const setValue = useCallback(
-    (key: keyof T & string, value: any) => controllerRef.current!.setValue(key, value),
-    [],
-  );
-  const setValues = useCallback(
-    (values: Partial<T>) => controllerRef.current!.setValues(values),
-    [],
-  );
-  const submit = useCallback(() => controllerRef.current!.submit(), []);
-  const reset = useCallback(() => controllerRef.current!.reset(), []);
-  const validate = useCallback(() => controllerRef.current!.validate(), []);
-  const loadRelationOptions = useCallback(
-    (field: FieldDef<T>) => controllerRef.current!.loadRelationOptions(field),
-    [],
-  );
-
-  return {
-    ...state,
-    mode: controllerRef.current.getMode(),
-    setValue,
-    setValues,
-    submit,
-    reset,
-    validate,
-    loadRelationOptions,
-  };
+  const form = useController(() => new FormController<T>(config), config);
+  const actions = useMemo(() => ({
+    setValue: (key: keyof T & string, value: any) => form.setValue(key, value),
+    setValues: (values: Partial<T>) => form.setValues(values),
+    submit: () => form.submit(),
+    reset: () => form.reset(),
+    validate: () => form.validate(),
+    loadRelationOptions: (field: FieldDef<T>) => form.loadRelationOptions(field),
+    searchOptions: (field: FieldDef<T>, search: string) => form.searchOptions(field, search),
+  }), [form]);
+  return { ...form.getState(), mode: form.getMode(), ...actions };
 }

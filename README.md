@@ -14,9 +14,10 @@ Type-safe SDK client for any [FlashAPI](https://github.com/HackermanMe/flashapi)
 - **Cancellation** via AbortSignal
 - **Types from your server** - `npx @flashapi/client <openapi.json> -o entities.ts`, then a wrong field or filter does not compile
 - **AI agents** - show and approve what they ask to do
+- **Admin panel** - `<FlashAdmin client={client} />` in React or Vue: tables, forms, filters, import, export, history, built from your server and the rights of the user
 - **Isomorphic** - works in Browser and Node.js 18+
 - **Zero dependencies**
-- **4.3 KB gzipped**
+- **4.8 KB gzipped**, the components apart
 
 ## Installation
 
@@ -79,14 +80,30 @@ const blob = await products.export({ format: 'csv', sort: 'name,asc' });
 // Audit history
 const history = await products.history(1);
 
+// Every record, page after page
+for await (const product of products.iterate({ sort: 'name,asc' })) console.log(product.name);
+
 // Real-time WebSocket
-const unsub = client.subscribe<Product>('/topic/products', (event) => {
+const unsub = products.subscribe((event) => {
   console.log(event.type, event.data); // 'ENTITY_CREATED', Product
 });
 // Cleanup
 unsub();
 client.dispose();
 ```
+
+## Admin Panel
+
+```tsx
+import { FlashAdmin } from '@flashapi/client/react'; // or '@flashapi/client/vue'
+import '@flashapi/client/styles.css';
+
+<FlashAdmin client={client} title="My shop" lang="en" />
+```
+
+The server describes its entities, their limits and what the signed-in user may do. The panel shows only that, and follows your models when they change. Each part also works alone: `FlashTable`, `FlashForm`, `FlashImport`, `FlashHistory`, and `FlashApproval`, the page where a user approves what an AI agent asked. Light and dark, English and French, keyboard and phone. See [UI components](./docs/guide.md#ui-components).
+
+It needs spring-flashapi 6 or python-flashapi 0.6, or later. With older servers, give `FlashTable` and `FlashForm` their columns and fields.
 
 ## Types From Your Server
 
@@ -125,9 +142,12 @@ const client = new FlashClient({
   baseUrl: 'http://localhost:8080/api',
 
   // Auth (optional)
-  auth: { type: 'bearer', token: 'xxx' },
+  auth: { type: 'bearer', token: 'xxx' }, // or a function, read for every request: () => getToken()
   // or: auth: { type: 'header', name: 'X-API-Key', value: 'xxx' },
   // or: auth: { type: 'custom', interceptor: (headers) => headers },
+
+  // Called on a 401: renew the token, answer true, and the request is sent again once (optional)
+  onUnauthorized: async () => renewToken(),
 
   // Timeouts & retries (optional)
   timeout: 30000,    // Default: 30s

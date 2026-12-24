@@ -4,6 +4,7 @@ export { EntityResource } from './resource.js';
 export { FlashError, HttpError, TimeoutError, RateLimitError, NetworkError } from './errors.js';
 export type {
   AuthConfig,
+  TokenSource,
   FlashClientConfig,
   ListOptions,
   GetOptions,
@@ -21,6 +22,10 @@ export type {
   ItemResponse,
   BulkResponse,
   BulkMeta,
+  BulkError,
+  EntityDescription,
+  EntityOperation,
+  FieldDescription,
   AuditEntry,
   AuditAction,
   AuditResponse,

@@ -18,12 +18,14 @@ function normalizeBaseUrl(url: string): string {
   }
 }
 
-function applyAuth(headers: Headers, auth?: AuthConfig): Headers | Promise<Headers> {
+async function applyAuth(headers: Headers, auth?: AuthConfig): Promise<Headers> {
   if (!auth) return headers;
   switch (auth.type) {
-    case 'bearer':
-      headers.set('Authorization', `Bearer ${auth.token}`);
+    case 'bearer': {
+      const token = typeof auth.token === 'function' ? await auth.token() : auth.token;
+      if (token) headers.set('Authorization', `Bearer ${token}`);
       return headers;
+    }
     case 'header':
       headers.set(auth.name, auth.value);
       return headers;
@@ -56,6 +58,8 @@ function getRetryAfter(headers: Headers): number | null {
 export class HttpClient {
   private readonly baseUrl: string;
   private readonly auth?: AuthConfig;
+  private readonly onUnauthorized?: () => boolean | Promise<boolean>;
+  private renewing: Promise<boolean> | null = null;
   private readonly defaultTimeout: number;
   private readonly retries: number;
   private readonly debug: boolean;
@@ -65,6 +69,7 @@ export class HttpClient {
   constructor(config: FlashClientConfig) {
     this.baseUrl = normalizeBaseUrl(config.baseUrl);
     this.auth = config.auth;
+    this.onUnauthorized = config.onUnauthorized;
     this.defaultTimeout = config.timeout ?? 30000;
     this.retries = config.retries ?? 3;
     this.debug = config.debug ?? false;
@@ -87,6 +92,7 @@ export class HttpClient {
     const canRepeat = config.method !== 'POST' || config.idempotencyKey !== undefined;
 
     let lastError: Error | undefined;
+    let renewed = false;
 
     for (let attempt = 0; attempt <= retryConfig.maxRetries; attempt++) {
       const controller = new AbortController();
@@ -124,6 +130,15 @@ export class HttpClient {
         clearTimeout(timer);
 
         const rateLimit = parseRateLimit(response.headers);
+
+        // the server did nothing: even a POST can be sent again
+        if (response.status === 401 && this.onUnauthorized && !renewed) {
+          renewed = true;
+          if (await this.renew(this.onUnauthorized)) {
+            attempt--;
+            continue;
+          }
+        }
 
         if (response.status === 429) {
           const retryAfter = getRetryAfter(response.headers);
@@ -195,6 +210,11 @@ export class HttpClient {
     }
 
     throw lastError ?? new NetworkError(new Error('Max retries exceeded'));
+  }
+
+  private renew(onUnauthorized: () => boolean | Promise<boolean>): Promise<boolean> {
+    this.renewing ??= (async () => onUnauthorized())().catch(() => false).finally(() => { this.renewing = null; });
+    return this.renewing;
   }
 
   private resolveLocation(location: string, params?: Record<string, string>): string {

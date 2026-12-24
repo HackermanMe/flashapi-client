@@ -1,6 +1,7 @@
 import type {
   AuditResponse,
   BulkResponse,
+  EventCallback,
   ExportOptions,
   GetOptions,
   ImportOptions,
@@ -8,6 +9,7 @@ import type {
   ItemResponse,
   ListOptions,
   ListResponse,
+  Unsubscribe,
   WriteOptions,
 } from './types.js';
 import type { HttpClient } from './http.js';
@@ -24,8 +26,13 @@ const ENTITY_NAME_PATTERN = /^[a-zA-Z][a-zA-Z0-9_-]*$/;
 export class EntityResource<T, C = Partial<T>, U = Partial<T>, F extends string = string> {
   private readonly http: HttpClient;
   private readonly entity: string;
+  private readonly listen?: (topic: string, callback: EventCallback<any>) => Unsubscribe;
 
-  constructor(http: HttpClient, entity: string) {
+  constructor(
+    http: HttpClient,
+    entity: string,
+    listen?: (topic: string, callback: EventCallback<any>) => Unsubscribe,
+  ) {
     if (!entity || !ENTITY_NAME_PATTERN.test(entity)) {
       throw new Error(
         `Invalid entity name "${entity}". Must start with a letter and contain only letters, digits, hyphens, or underscores.`
@@ -33,6 +40,26 @@ export class EntityResource<T, C = Partial<T>, U = Partial<T>, F extends string 
     }
     this.http = http;
     this.entity = entity;
+    this.listen = listen;
+  }
+
+  /** Every record of the list, asked page by page: `for await (const product of products.iterate())`. */
+  async *iterate(options: Omit<ListOptions<F>, 'page'> = {}, signal?: AbortSignal): AsyncGenerator<T, void, undefined> {
+    for (let page = 0; ; page++) {
+      const { data, meta } = await this.list({ size: 100, ...options, page }, signal);
+      yield* data;
+      if (data.length === 0 || page + 1 >= meta.totalPages) return;
+    }
+  }
+
+  /**
+   * Hears about each write of the entity. `data` is the record, or `{ id }` after a delete.
+   * With a server before spring-flashapi 6 or python-flashapi 0.6, use `client.subscribe('/topic/product', ...)`,
+   * the name of the class in lowercase.
+   */
+  subscribe(callback: EventCallback<T>): Unsubscribe {
+    if (!this.listen) throw new Error('Get the entity from a FlashClient to listen to it');
+    return this.listen(`/topic/${this.entity}`, callback);
   }
 
   async list(options: ListOptions<F> = {}, signal?: AbortSignal): Promise<ListResponse<T>> {
