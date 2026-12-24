@@ -1,40 +1,32 @@
-import { onMounted, onUnmounted, ref, type Ref } from 'vue';
-import { TableController } from '../table-controller.js';
-import type { TableConfig, TableState } from '../types.js';
+import { computed, type MaybeRefOrGetter } from 'vue';
+import { type ExportFormat, TableController } from '../table-controller.js';
+import type { SortDirection, TableConfig, TableState } from '../types.js';
 import type { Filters } from '../../types.js';
+import { useController } from './adapter.js';
 
-export function useFlashTable<T = any>(config: TableConfig<T>) {
-  const controller = new TableController<T>(config);
-  const state: Ref<TableState<T>> = ref(controller.getState()) as Ref<TableState<T>>;
-
-  let unsub: (() => void) | null = null;
-
-  onMounted(() => {
-    unsub = controller.subscribe((newState) => {
-      state.value = newState;
-    });
-    controller.fetch();
-  });
-
-  onUnmounted(() => {
-    unsub?.();
-    controller.destroy();
-  });
-
+/** The state of a table, for one you draw yourself: `table.data.value`, or everything in `table.state.value`. */
+export function useFlashTable<T = any>(config: MaybeRefOrGetter<TableConfig<T>>) {
+  const { controller: table, state, refs } =
+    useController<TableState<T>, TableConfig<T>, TableController<T>>((given) => new TableController<T>(given), config);
   return {
     state,
-    setPage: (page: number) => controller.setPage(page),
-    setPageSize: (size: number) => controller.setPageSize(size),
-    setSearch: (search: string) => controller.setSearch(search),
-    setSort: (key: string) => controller.setSort(key),
-    setFilters: (filters: Filters) => controller.setFilters(filters),
-    refresh: () => controller.refresh(),
-    deleteRow: (row: T) => controller.deleteRow(row),
-    selectRow: (row: T) => controller.selectRow(row),
-    selectAll: () => controller.selectAll(),
-    clearSelection: () => controller.clearSelection(),
-    bulkDelete: () => controller.bulkDelete(),
-    exportData: (format: 'csv' | 'xlsx' | 'pdf' = 'csv') => controller.exportData(format),
-    downloadExport: (format: 'csv' | 'xlsx' | 'pdf' = 'csv', filename?: string) => controller.downloadExport(format, filename),
+    ...refs,
+    columns: computed(() => (void state.value, table.columns)),
+    setPage: (page: number) => table.setPage(page),
+    setPageSize: (size: number) => table.setPageSize(size),
+    setSearch: (search: string) => table.setSearch(search),
+    setSort: (key: string, direction?: SortDirection) => table.setSort(key, direction),
+    setFilters: (filters: Filters) => table.setFilters(filters),
+    setFilter: (key: string, operator: string, value: string | number | boolean | undefined) => table.setFilter(key, operator, value),
+    setDeleted: (deleted: boolean) => table.setDeleted(deleted),
+    refresh: () => table.refresh(),
+    deleteRow: (row: T) => table.deleteRow(row),
+    restoreRow: (row: T) => table.restoreRow(row),
+    selectRow: (row: T) => table.selectRow(row),
+    selectAll: () => table.selectAll(),
+    clearSelection: () => table.clearSelection(),
+    bulkDelete: () => table.bulkDelete(),
+    exportData: (format: ExportFormat = 'csv') => table.exportData(format),
+    downloadExport: (format: ExportFormat = 'csv', filename?: string) => table.downloadExport(format, filename),
   };
 }

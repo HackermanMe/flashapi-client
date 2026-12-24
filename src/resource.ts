@@ -1,6 +1,7 @@
 import type {
   AuditResponse,
   BulkResponse,
+  EventCallback,
   ExportOptions,
   GetOptions,
   ImportOptions,
@@ -8,6 +9,9 @@ import type {
   ItemResponse,
   ListOptions,
   ListResponse,
+  StatsOptions,
+  StatsResponse,
+  Unsubscribe,
   WriteOptions,
 } from './types.js';
 import type { HttpClient } from './http.js';
@@ -17,11 +21,20 @@ import { sleep } from './retry.js';
 
 const ENTITY_NAME_PATTERN = /^[a-zA-Z][a-zA-Z0-9_-]*$/;
 
-export class EntityResource<T> {
+/**
+ * The operations of one entity. `T` is a record; `C` and `U` are what a create and an update accept, `F` the
+ * fields to filter on: `flashapi-types` writes them, by hand `T` is enough.
+ */
+export class EntityResource<T, C = Partial<T>, U = Partial<T>, F extends string = string> {
   private readonly http: HttpClient;
   private readonly entity: string;
+  private readonly listen?: (topic: string, callback: EventCallback<any>) => Unsubscribe;
 
-  constructor(http: HttpClient, entity: string) {
+  constructor(
+    http: HttpClient,
+    entity: string,
+    listen?: (topic: string, callback: EventCallback<any>) => Unsubscribe,
+  ) {
     if (!entity || !ENTITY_NAME_PATTERN.test(entity)) {
       throw new Error(
         `Invalid entity name "${entity}". Must start with a letter and contain only letters, digits, hyphens, or underscores.`
@@ -29,9 +42,29 @@ export class EntityResource<T> {
     }
     this.http = http;
     this.entity = entity;
+    this.listen = listen;
   }
 
-  async list(options: ListOptions = {}, signal?: AbortSignal): Promise<ListResponse<T>> {
+  /** Every record of the list, asked page by page: `for await (const product of products.iterate())`. */
+  async *iterate(options: Omit<ListOptions<F>, 'page'> = {}, signal?: AbortSignal): AsyncGenerator<T, void, undefined> {
+    for (let page = 0; ; page++) {
+      const { data, meta } = await this.list({ size: 100, ...options, page }, signal);
+      yield* data;
+      if (data.length === 0 || page + 1 >= meta.totalPages) return;
+    }
+  }
+
+  /**
+   * Hears about each write of the entity. `data` is the record, or `{ id }` after a delete.
+   * With a server before spring-flashapi 6 or python-flashapi 0.7, use `client.subscribe('/topic/product', ...)`,
+   * the name of the class in lowercase.
+   */
+  subscribe(callback: EventCallback<T>): Unsubscribe {
+    if (!this.listen) throw new Error('Get the entity from a FlashClient to listen to it');
+    return this.listen(`/topic/${this.entity}`, callback);
+  }
+
+  async list(options: ListOptions<F> = {}, signal?: AbortSignal): Promise<ListResponse<T>> {
     const params = this.buildListParams(options);
     const response = await this.http.request<ListResponse<T>>({
       method: 'GET',
@@ -40,6 +73,16 @@ export class EntityResource<T> {
       idempotencyKey: options.idempotencyKey,
       signal,
     });
+    return response.data;
+  }
+
+  /** How many records, and their sums, averages, smallest and largest values, per group. */
+  async stats(options: StatsOptions<F> = {}, signal?: AbortSignal): Promise<StatsResponse> {
+    const { groupBy, metrics, ...list } = options;
+    const params = this.buildListParams(list as ListOptions<F>);
+    if (groupBy) params['groupBy'] = groupBy;
+    if (metrics?.length) params['metrics'] = String(metrics); // several are joined by commas
+    const response = await this.http.request<StatsResponse>({ method: 'GET', path: `${this.entity}/stats`, params, signal });
     return response.data;
   }
 
@@ -60,7 +103,7 @@ export class EntityResource<T> {
     return response.data;
   }
 
-  async create(body: Partial<T>, options: WriteOptions = {}, signal?: AbortSignal): Promise<ItemResponse<T>> {
+  async create(body: C, options: WriteOptions = {}, signal?: AbortSignal): Promise<ItemResponse<T>> {
     const response = await this.http.request<ItemResponse<T>>({
       method: 'POST',
       path: this.entity,
@@ -71,7 +114,7 @@ export class EntityResource<T> {
     return response.data;
   }
 
-  async update(id: string | number, body: Partial<T>, options: WriteOptions = {}, signal?: AbortSignal): Promise<ItemResponse<T>> {
+  async update(id: string | number, body: U, options: WriteOptions = {}, signal?: AbortSignal): Promise<ItemResponse<T>> {
     const response = await this.http.request<ItemResponse<T>>({
       method: 'PUT',
       path: `${this.entity}/${id}`,
@@ -100,7 +143,7 @@ export class EntityResource<T> {
     });
   }
 
-  async bulkCreate(items: Partial<T>[], options: WriteOptions = {}, signal?: AbortSignal): Promise<BulkResponse<T>> {
+  async bulkCreate(items: C[], options: WriteOptions = {}, signal?: AbortSignal): Promise<BulkResponse<T>> {
     const response = await this.http.request<BulkResponse<T>>({
       method: 'POST',
       path: `${this.entity}/bulk`,
@@ -111,7 +154,7 @@ export class EntityResource<T> {
     return response.data;
   }
 
-  async bulkUpdate(items: (Partial<T> & { id: string | number })[], options: WriteOptions = {}, signal?: AbortSignal): Promise<BulkResponse<T>> {
+  async bulkUpdate(items: (U & { id: string | number })[], options: WriteOptions = {}, signal?: AbortSignal): Promise<BulkResponse<T>> {
     const response = await this.http.request<BulkResponse<T>>({
       method: 'PUT',
       path: `${this.entity}/bulk`,
@@ -133,13 +176,16 @@ export class EntityResource<T> {
     return response.data;
   }
 
-  async export(options: ExportOptions, signal?: AbortSignal): Promise<Blob> {
+  async export(options: ExportOptions<F>, signal?: AbortSignal): Promise<Blob> {
     const params: Record<string, string> = { format: options.format };
     if (options.filters) {
       Object.assign(params, serializeFilters(options.filters));
     }
     if (options.sort) {
       params['sort'] = options.sort;
+    }
+    if (options.search) {
+      params['search'] = options.search;
     }
     if (options.fields) {
       params['fields'] = Array.isArray(options.fields) ? options.fields.join(',') : options.fields;
@@ -156,7 +202,7 @@ export class EntityResource<T> {
   }
 
   /** Spring sends a large export to the background: wait for the job, then take its file. */
-  private async waitForExport(location: string, options: ExportOptions, signal?: AbortSignal): Promise<Blob> {
+  private async waitForExport(location: string, options: ExportOptions<F>, signal?: AbortSignal): Promise<Blob> {
     const interval = options.pollInterval ?? 1000;
     const deadline = Date.now() + (options.maxWait ?? 300000);
     for (;;) {
@@ -216,7 +262,7 @@ export class EntityResource<T> {
     return response.data;
   }
 
-  private buildListParams(options: ListOptions): Record<string, string> {
+  private buildListParams(options: ListOptions<F>): Record<string, string> {
     const params: Record<string, string> = {};
 
     if (options.page !== undefined) params['page'] = String(options.page);

@@ -20,6 +20,12 @@ jobs:
           node-version: ${{ matrix.node-version }}
           cache: npm
 
+      - name: The contract is the one of the servers
+        run: |
+          curl -sf https://raw.githubusercontent.com/HackermanMe/spring-flashapi/main/src/test/resources/contract/cases.json -o /tmp/cases.json \
+            && diff --strip-trailing-cr /tmp/cases.json src/contract/cases.json \
+            || echo "::warning::src/contract/cases.json is not the one of spring-flashapi"
+
       - run: npm ci
       - run: npm run lint
       - run: npm test

@@ -1,28 +1,22 @@
-import { onUnmounted, ref, type Ref } from 'vue';
+import type { MaybeRefOrGetter } from 'vue';
 import { FormController } from '../form-controller.js';
-import type { FieldDef, FormConfig, FormMode, FormState } from '../types.js';
+import type { FieldDef, FormConfig, FormState } from '../types.js';
+import { useController } from './adapter.js';
 
-export function useFlashForm<T = any>(config: FormConfig<T>) {
-  const controller = new FormController<T>(config);
-  const state: Ref<FormState<T>> = ref(controller.getState()) as Ref<FormState<T>>;
-
-  const unsub = controller.subscribe((newState) => {
-    state.value = newState;
-  });
-
-  onUnmounted(() => {
-    unsub();
-    controller.destroy();
-  });
-
+/** The state of a form, for one you draw yourself: `form.values.value`, or everything in `form.state.value`. */
+export function useFlashForm<T = any>(config: MaybeRefOrGetter<FormConfig<T>>) {
+  const { controller: form, state, refs } =
+    useController<FormState<T>, FormConfig<T>, FormController<T>>((given) => new FormController<T>(given), config);
   return {
     state,
-    mode: controller.getMode() as FormMode,
-    setValue: (key: keyof T & string, value: any) => controller.setValue(key, value),
-    setValues: (values: Partial<T>) => controller.setValues(values),
-    submit: () => controller.submit(),
-    reset: () => controller.reset(),
-    validate: () => controller.validate(),
-    loadRelationOptions: (field: FieldDef<T>) => controller.loadRelationOptions(field),
+    ...refs,
+    get mode() { return form.getMode(); },
+    setValue: (key: keyof T & string, value: any) => form.setValue(key, value),
+    setValues: (values: Partial<T>) => form.setValues(values),
+    submit: () => form.submit(),
+    reset: () => form.reset(),
+    validate: () => form.validate(),
+    loadRelationOptions: (field: FieldDef<T>) => form.loadRelationOptions(field),
+    searchOptions: (field: FieldDef<T>, search: string) => form.searchOptions(field, search),
   };
 }

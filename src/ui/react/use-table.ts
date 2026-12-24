@@ -1,52 +1,29 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { TableController } from '../table-controller.js';
-import type { TableConfig, TableState } from '../types.js';
+import { useMemo } from 'react';
+import { type ExportFormat, TableController } from '../table-controller.js';
+import type { SortDirection, TableConfig } from '../types.js';
+import type { Filters } from '../../types.js';
+import { useController } from './adapter.js';
 
+/** The state of a table, for one you draw yourself. */
 export function useFlashTable<T = any>(config: TableConfig<T>) {
-  const controllerRef = useRef<TableController<T> | null>(null);
-
-  if (!controllerRef.current) {
-    controllerRef.current = new TableController<T>(config);
-  }
-
-  const [state, setState] = useState<TableState<T>>(controllerRef.current.getState());
-
-  useEffect(() => {
-    const controller = controllerRef.current!;
-    const unsub = controller.subscribe(setState);
-    controller.fetch();
-    return () => {
-      unsub();
-      controller.destroy();
-    };
-  }, []);
-
-  const setPage = useCallback((page: number) => controllerRef.current!.setPage(page), []);
-  const setPageSize = useCallback((size: number) => controllerRef.current!.setPageSize(size), []);
-  const setSearch = useCallback((search: string) => controllerRef.current!.setSearch(search), []);
-  const setSort = useCallback((key: string) => controllerRef.current!.setSort(key), []);
-  const refresh = useCallback(() => controllerRef.current!.refresh(), []);
-  const deleteRow = useCallback((row: T) => controllerRef.current!.deleteRow(row), []);
-  const selectRow = useCallback((row: T) => controllerRef.current!.selectRow(row), []);
-  const selectAll = useCallback(() => controllerRef.current!.selectAll(), []);
-  const clearSelection = useCallback(() => controllerRef.current!.clearSelection(), []);
-  const bulkDelete = useCallback(() => controllerRef.current!.bulkDelete(), []);
-  const exportData = useCallback((format: 'csv' | 'xlsx' | 'pdf' = 'csv') => controllerRef.current!.exportData(format), []);
-  const downloadExport = useCallback((format: 'csv' | 'xlsx' | 'pdf' = 'csv', filename?: string) => controllerRef.current!.downloadExport(format, filename), []);
-
-  return {
-    ...state,
-    setPage,
-    setPageSize,
-    setSearch,
-    setSort,
-    refresh,
-    deleteRow,
-    selectRow,
-    selectAll,
-    clearSelection,
-    bulkDelete,
-    exportData,
-    downloadExport,
-  };
+  const table = useController(() => new TableController<T>(config), config);
+  const actions = useMemo(() => ({
+    setPage: (page: number) => table.setPage(page),
+    setPageSize: (size: number) => table.setPageSize(size),
+    setSearch: (search: string) => table.setSearch(search),
+    setSort: (key: string, direction?: SortDirection) => table.setSort(key, direction),
+    setFilters: (filters: Filters) => table.setFilters(filters),
+    setFilter: (key: string, operator: string, value: string | number | boolean | undefined) => table.setFilter(key, operator, value),
+    setDeleted: (deleted: boolean) => table.setDeleted(deleted),
+    refresh: () => table.refresh(),
+    deleteRow: (row: T) => table.deleteRow(row),
+    restoreRow: (row: T) => table.restoreRow(row),
+    selectRow: (row: T) => table.selectRow(row),
+    selectAll: () => table.selectAll(),
+    clearSelection: () => table.clearSelection(),
+    bulkDelete: () => table.bulkDelete(),
+    exportData: (format: ExportFormat = 'csv') => table.exportData(format),
+    downloadExport: (format: ExportFormat = 'csv', filename?: string) => table.downloadExport(format, filename),
+  }), [table]);
+  return { ...table.getState(), columns: table.columns, ...actions };
 }

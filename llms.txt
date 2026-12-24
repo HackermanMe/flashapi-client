@@ -1,0 +1,37 @@
+# @flashapi/client
+
+> TypeScript client for a FlashAPI server (spring-flashapi in Java, python-flashapi in Python). Browser and Node.js 20 or later, no dependency. React and Vue admin panel, tables, forms and hooks in @flashapi/client/react and @flashapi/client/vue.
+
+```typescript
+import { FlashClient } from '@flashapi/client';
+import type { Entities } from './entities'; // npx @flashapi/client http://localhost:8080/api/docs/openapi.json -o entities.ts
+
+const client = new FlashClient<Entities>({
+  baseUrl: 'http://localhost:8080/api',
+  auth: { type: 'bearer', token },
+});
+const { data, meta } = await client.entity('products').list({
+  filters: { price: { gte: 10 }, name: { contains: 'desk' } },
+  sort: 'price,desc', page: 0, size: 20,
+});
+```
+
+Facts that are easy to get wrong:
+
+- Without generated types: `client.entity<Product>('products')`. The name is the one of the URL, plural.
+- `get`, `create` and `update` answer `{ data }`, `list` answers `{ data, meta }`: the record is in `.data`.
+- `filters` is an object of operators per field, never a string: eq, neq, gt, gte, lt, lte, contains, startswith, endswith, in (array), isnull (boolean).
+- Pages start at 0.
+- Django needs `trailingSlash: true`.
+- Errors are thrown: `HttpError` has `status`, `code` (stable, decide on it), `message`, `details` and `correlationId`.
+- A create is not repeated after a network error unless it has `{ idempotencyKey }`.
+- Every method takes an `AbortSignal` last.
+- A token that changes is a function: `token: () => getToken()`. `onUnauthorized` renews it on a 401.
+- All the records: `for await (const p of products.iterate())`.
+- Do not write a table or a form by hand: `<FlashAdmin client={client} />`, `<FlashTable client={client} entity="products" />` and `<FlashForm client={client} entity="products" id={42} />` build themselves from the server (spring-flashapi 6, python-flashapi 0.7). Import `@flashapi/client/styles.css` once.
+- To count or add up, do not read every page: `client.entity('orders').stats({ groupBy: 'createdAt:month', metrics: ['sum:total'] })`, or `<FlashStats client={client} entity="orders" />`.
+- Topics are the names of the URLs: `/topic/products`.
+
+## Docs
+
+- [Guide](https://raw.githubusercontent.com/HackermanMe/flashapi-client/main/docs/guide.md): everything, with React, Vue, Angular and Node.js

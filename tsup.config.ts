@@ -5,6 +5,7 @@ export default defineConfig({
     index: 'src/index.ts',
     react: 'src/ui/react/index.ts',
     vue: 'src/ui/vue/index.ts',
+    'flashapi-types': 'src/cli/index.ts',
   },
   format: ['esm', 'cjs'],
   dts: false,

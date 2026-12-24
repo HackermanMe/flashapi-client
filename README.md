@@ -8,14 +8,17 @@ Type-safe SDK client for any [FlashAPI](https://github.com/HackermanMe/flashapi)
 - **Bulk operations** (create, update, delete)
 - **Soft delete** with restore
 - **Export** (CSV, XLSX, PDF)
+- **Figures** - counts, sums and averages per group, made by the database
 - **Audit history**
 - **Real-time WebSocket** with auto-reconnect and exponential backoff
 - **Rate limit handling** with automatic retry and jitter
 - **Cancellation** via AbortSignal
-- **Type-safe** generics throughout
+- **Types from your server** - `npx @flashapi/client <openapi.json> -o entities.ts`, then a wrong field or filter does not compile
+- **AI agents** - show and approve what they ask to do
+- **Admin panel** - `<FlashAdmin client={client} />` in React or Vue: tables, forms, filters, figures, import, export, history, built from your server and the rights of the user
 - **Isomorphic** - works in Browser and Node.js 18+
 - **Zero dependencies**
-- **3.3 KB gzipped**
+- **4.8 KB gzipped**, the components apart
 
 ## Installation
 
@@ -75,17 +78,65 @@ console.log(bulk.meta); // { total: 2, succeeded: 2, failed: 0 }
 // Export
 const blob = await products.export({ format: 'csv', sort: 'name,asc' });
 
+// Figures: [{ group: 'electronics', count: 12, sum: { price: 948 } }, ...]
+const figures = await products.stats({ groupBy: 'category', metrics: ['sum:price'] });
+
 // Audit history
 const history = await products.history(1);
 
+// Every record, page after page
+for await (const product of products.iterate({ sort: 'name,asc' })) console.log(product.name);
+
 // Real-time WebSocket
-const unsub = client.subscribe<Product>('/topic/products', (event) => {
+const unsub = products.subscribe((event) => {
   console.log(event.type, event.data); // 'ENTITY_CREATED', Product
 });
 // Cleanup
 unsub();
 client.dispose();
 ```
+
+## Admin Panel
+
+```tsx
+import { FlashAdmin } from '@flashapi/client/react'; // or '@flashapi/client/vue'
+import '@flashapi/client/styles.css';
+
+<FlashAdmin client={client} title="My shop" lang="en" />
+```
+
+The server describes its entities, their limits and what the signed-in user may do. The panel shows only that, and follows your models when they change. Each part also works alone: `FlashTable`, `FlashForm`, `FlashStats`, `FlashImport`, `FlashHistory`, and `FlashApproval`, the page where a user approves what an AI agent asked. Light and dark, English and French, keyboard and phone. See [UI components](./docs/guide.md#ui-components).
+
+It needs spring-flashapi 6 or python-flashapi 0.7, or later. With older servers, give `FlashTable` and `FlashForm` their columns and fields.
+
+## Types From Your Server
+
+`flashapi-types` reads the OpenAPI document of the server and writes the interfaces for you:
+
+```bash
+npx @flashapi/client http://localhost:8080/api/docs/openapi.json -o src/entities.ts
+```
+
+| Server | Address of the document |
+|--------|------------------------|
+| Spring | `/api/docs/openapi.json` |
+| FastAPI | `/openapi.json` |
+| Flask, Django | `/api/openapi.json` |
+
+```typescript
+import { FlashClient } from '@flashapi/client';
+import type { Entities } from './entities';
+
+const client = new FlashClient<Entities>({ baseUrl: 'http://localhost:8080/api' });
+const products = client.entity('products');              // the name is completed and checked
+
+await products.create({ name: 'Desk' });                 // a missing required field does not compile
+await products.list({ filters: { price: { gte: 10 } } }); // neither does a field that does not exist
+```
+
+If the document is protected, add `-H "Authorization: Bearer ..."`. In CI, `--check` fails when the file no longer matches the server.
+
+It needs spring-flashapi 6 or python-flashapi 0.7, or later. With older servers, write the interfaces yourself: `client.entity<Product>('products')`.
 
 ## Configuration
 
@@ -95,9 +146,12 @@ const client = new FlashClient({
   baseUrl: 'http://localhost:8080/api',
 
   // Auth (optional)
-  auth: { type: 'bearer', token: 'xxx' },
+  auth: { type: 'bearer', token: 'xxx' }, // or a function, read for every request: () => getToken()
   // or: auth: { type: 'header', name: 'X-API-Key', value: 'xxx' },
   // or: auth: { type: 'custom', interceptor: (headers) => headers },
+
+  // Called on a 401: renew the token, answer true, and the request is sent again once (optional)
+  onUnauthorized: async () => renewToken(),
 
   // Timeouts & retries (optional)
   timeout: 30000,    // Default: 30s

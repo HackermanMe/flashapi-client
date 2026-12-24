@@ -1,8 +1,10 @@
 export { FlashClient } from './client.js';
+export { Approvals } from './approvals.js';
 export { EntityResource } from './resource.js';
 export { FlashError, HttpError, TimeoutError, RateLimitError, NetworkError } from './errors.js';
 export type {
   AuthConfig,
+  TokenSource,
   FlashClientConfig,
   ListOptions,
   GetOptions,
@@ -17,12 +19,23 @@ export type {
   Filters,
   ListResponse,
   ListMeta,
+  StatsOptions,
+  StatsMetric,
+  StatsFunction,
+  StatsRow,
+  StatsResponse,
   ItemResponse,
   BulkResponse,
   BulkMeta,
+  BulkError,
+  EntityDescription,
+  EntityOperation,
+  FieldDescription,
   AuditEntry,
   AuditAction,
   AuditResponse,
+  EntityTypes,
+  PendingApproval,
   FlashEvent,
   FlashEventType,
   EventCallback,

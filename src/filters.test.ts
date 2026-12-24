@@ -7,8 +7,8 @@ describe('serializeFilters', () => {
       price: { gte: 100, lte: 500 },
     });
     expect(result).toEqual({
-      'price__gte': '100',
-      'price__lte': '500',
+      'price.gte': '100',
+      'price.lte': '500',
     });
   });
 
@@ -17,8 +17,8 @@ describe('serializeFilters', () => {
       name: { contains: 'phone', startswith: 'i' },
     });
     expect(result).toEqual({
-      'name__contains': 'phone',
-      'name__startswith': 'i',
+      'name.contains': 'phone',
+      'name.startswith': 'i',
     });
   });
 
@@ -27,7 +27,7 @@ describe('serializeFilters', () => {
       status: { in: ['active', 'pending'] },
     });
     expect(result).toEqual({
-      'status__in': 'active,pending',
+      'status.in': 'active,pending',
     });
   });
 
@@ -36,7 +36,7 @@ describe('serializeFilters', () => {
       active: { eq: true },
     });
     expect(result).toEqual({
-      'active__eq': 'true',
+      'active.eq': 'true',
     });
   });
 
@@ -45,7 +45,7 @@ describe('serializeFilters', () => {
       deletedAt: { isnull: true },
     });
     expect(result).toEqual({
-      'deletedAt__isnull': 'true',
+      'deletedAt.isnull': 'true',
     });
   });
 
@@ -64,9 +64,9 @@ describe('serializeFilters', () => {
       category: { eq: 'electronics' },
     });
     expect(result).toEqual({
-      'price__gte': '10',
-      'name__contains': 'test',
-      'category__eq': 'electronics',
+      'price.gte': '10',
+      'name.contains': 'test',
+      'category.eq': 'electronics',
     });
   });
 });
