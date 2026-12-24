@@ -11,6 +11,7 @@ export type ExportFormat = ExportOptions['format'];
 const FLAGS = {
   create: 'creatable', update: 'editable', delete: 'deletable', restore: 'restorable', history: 'auditable',
   export: 'exportable', import: 'importable', bulk: 'bulkActions', realtime: 'realtime',
+  stats: 'figures',
 } as const;
 
 export class TableController<T = any, S extends TableState<T> = TableState<T>> extends Store<S, TableConfig<T>> {

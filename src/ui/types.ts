@@ -70,6 +70,8 @@ export interface TableConfig<T = any> extends TextOptions {
   /** Shows the changes of a record. */
   auditable?: boolean;
   bulkActions?: boolean;
+  /** Shows how many records there are per group, and what their numbers add up to. */
+  figures?: boolean;
   /** Follows the writes of the others through the WebSocket. */
   realtime?: boolean;
   onEdit?: (row: T) => void;

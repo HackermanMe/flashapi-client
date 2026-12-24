@@ -44,7 +44,8 @@ export function isDescribed(given: readonly unknown[] | undefined): boolean {
   return given === undefined || given.some((one) => typeof one === 'string');
 }
 
-const DELETION = /^deleted_?at$/i;
+/** The date of the deletion: only the deleted records have one. */
+export const DELETION = /^deleted_?at$/i;
 
 function typeOf(field: FieldDescription): FieldType {
   if (field.relation) return 'relation';
@@ -134,7 +135,7 @@ export function fieldsOf(
 const two = (value: number) => String(value).padStart(2, '0');
 
 /** `2026-01-05` is a day, not midnight in London: it must not move with the time zone of the reader. */
-function dateOf(value: unknown): Date {
+export function dateOf(value: unknown): Date {
   const day = typeof value === 'string' ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(value) : null;
   return day ? new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3])) : new Date(value as string | number);
 }

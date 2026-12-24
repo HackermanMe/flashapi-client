@@ -18,6 +18,12 @@ export interface ScreenState<T = any> extends TableState<T> {
   /** The records to choose from in the filter of a relation. */
   choices: Record<string, RelationState>;
   exporting: boolean;
+  /** The figures are shown. */
+  figures: boolean;
+  /** Grows when the records may have changed. */
+  revision: number;
+  /** The menu that is open: `export`, or the key of a row. */
+  menu: string | null;
   /** What was just done, for a moment. */
   notice: string | null;
 }
@@ -26,17 +32,48 @@ export interface ScreenState<T = any> extends TableState<T> {
 export class TableScreen<T = any> extends TableController<T, ScreenState<T>> {
   private opener: HTMLElement | null = null;
   private noticeTimer: ReturnType<typeof setTimeout> | null = null;
+  private forgetMenu: (() => void) | null = null;
   private choiceTimer: ReturnType<typeof setTimeout> | null = null;
   /** The form of the panel says whether something typed would be lost. */
   unsaved: () => boolean = () => false;
 
   constructor(config: TableConfig<T>) {
-    super(config, { panel: null, question: null, filtering: false, choices: {}, exporting: false, notice: null });
+    super(config, { panel: null, question: null, filtering: false, choices: {}, exporting: false, notice: null, figures: false, revision: 0, menu: null });
   }
 
   override unmount(): void {
     super.unmount();
+    this.closeMenu();
     if (this.noticeTimer) clearTimeout(this.noticeTimer);
+  }
+
+  override fetch(silent = false): Promise<void> {
+    if (silent) this.update({ revision: this.state.revision + 1 }); // after a write, of ours or of someone else
+    return super.fetch(silent);
+  }
+
+  /** Opens the menu of a button, or closes it. A click elsewhere, or what moves the button away, closes it too. */
+  toggleMenu(key: string, trigger: HTMLElement): void {
+    const open = this.state.menu !== key;
+    this.closeMenu();
+    if (!open) return;
+    const outside = (event: Event) => {
+      if (!event.composedPath().includes(trigger.parentElement!)) this.closeMenu();
+    };
+    const events = ['pointerdown', 'focusin', 'scroll', 'resize'];
+    for (const name of events) addEventListener(name, outside, true);
+    this.forgetMenu = () => { for (const name of events) removeEventListener(name, outside, true); };
+    this.update({ menu: key });
+  }
+
+  closeMenu(): void {
+    this.forgetMenu?.();
+    this.forgetMenu = null;
+    if (this.state.menu !== null) this.update({ menu: null });
+  }
+
+  toggleFigures(): void {
+    this.update({ figures: !this.state.figures });
   }
 
   /** Whether the forms are ours: they need the description of the server. */
@@ -49,6 +86,7 @@ export class TableScreen<T = any> extends TableController<T, ScreenState<T>> {
     return this.config.onCreate ?? (this.writesHere ? () => this.open({ kind: 'form', row: null }) : null);
   }
 
+  /** Those of FlashAPI have a key that starts with `_`. */
   get actions(): TableAction<T>[] {
     const { texts, config } = this;
     if (this.state.deleted) {

@@ -18,8 +18,26 @@ export function importView({ h, id }: Ui, importer: ImportController, props: Imp
       (['csv', 'xlsx'] as const).map((format) => h('button', {
         key: format, type: 'button', class: 'flash-btn', disabled: busy, onClick: () => importer.template(format),
       }, icon(h, 'download'), `${texts.template} ${format === 'csv' ? 'CSV' : 'Excel'}`))),
-    h('div', { class: 'flash-form-field' },
-      h('label', { for: `${id}-file`, class: 'flash-btn flash-import-pick' }, icon(h, 'upload'), texts.chooseFile, h('input', {
+    h('label', {
+      for: `${id}-file`, class: 'flash-import-pick',
+      onDragover: (event: DragEvent) => {
+        event.preventDefault();
+        (event.currentTarget as HTMLElement).dataset['over'] = 'true';
+      },
+      onDragleave: (event: DragEvent) => {
+        const zone = event.currentTarget as HTMLElement;
+        if (!zone.contains(event.relatedTarget as HTMLElement | null)) delete zone.dataset['over'];
+      },
+      onDrop: (event: DragEvent) => {
+        event.preventDefault(); // the browser would leave the page to open the file
+        delete (event.currentTarget as HTMLElement).dataset['over'];
+        const dropped = event.dataTransfer?.files[0];
+        if (dropped && !busy) void importer.check(dropped);
+      },
+    },
+      icon(h, file ? 'file' : 'upload'),
+      h('strong', { class: 'flash-import-name' }, file ? file.name : texts.chooseFile),
+      h('span', null, file ? texts.chooseOther : texts.dropFile), h('input', {
         id: `${id}-file`, type: 'file', accept: '.csv,.xlsx', class: 'flash-hidden', disabled: busy,
         onChange: (event: any) => {
           const chosen: File | undefined = event.target.files?.[0];
@@ -27,7 +45,6 @@ export function importView({ h, id }: Ui, importer: ImportController, props: Imp
           if (chosen) void importer.check(chosen);
         },
       })),
-      file && h('span', { class: 'flash-text flash-import-name' }, file.name)),
     h('p', { class: 'flash-notice', role: 'status' }, step === 'checking' ? texts.checking : step === 'importing' ? texts.saving
       : step === 'done' ? texts.importDone(report!.imported) : step === 'checked' ? texts.importReady(valid) : null),
     errorBox(h, error),
@@ -87,10 +104,10 @@ export function approvalView({ h, id }: Ui, approval: ApprovalController, props:
     asked && h('p', { class: 'flash-text' },
       [asked.requestedBy && texts.approvalFor(asked.requestedBy), texts.approvalUntil(when(asked.expiresAt * 1000, props.lang))].filter(Boolean).join('. ')),
     errorBox(h, error),
-    step === 'done' && h('p', { class: 'flash-notice', role: 'status' }, icon(h, 'check'), texts.approved),
-    (step === 'asking' || step === 'approving') && h('div', { class: 'flash-form-actions' },
+    step === 'done' && h('p', { class: 'flash-notice', role: 'status' }, icon(h, 'check'), h('span', null, texts.approved)),
+    (step === 'asking' || step === 'approving') && h('footer', { class: 'flash-approval-end' },
+      h('p', { class: 'flash-text' }, texts.approvalRefuse),
       h('button', { type: 'button', class: 'flash-form-submit', disabled: step === 'approving', onClick: () => approval.approve() }, texts.approve)),
-    (step === 'asking' || step === 'approving') && h('p', { class: 'flash-text' }, texts.approvalRefuse),
   );
 }
 
@@ -109,6 +126,10 @@ export function adminView({ h, id, parts }: Ui, admin: AdminController, props: A
         h('ul', null, entities.map((entity) => h('li', { key: entity.path }, h('button', {
           type: 'button', 'aria-current': entity.path === current ? 'page' : undefined, onClick: () => admin.show(entity.path),
         }, entityLabel(props, entity.path)))))),
+      // in place of the list, where there is no room for it
+      entities.length > 1 && h('label', { class: 'flash-admin-pick' }, h('span', { class: 'flash-hidden' }, texts.adminNav),
+        h('select', { class: 'flash-form-select', value: current ?? '', onChange: (event: any) => admin.show(event.target.value) },
+          entities.map((entity) => h('option', { key: entity.path, value: entity.path }, entityLabel(props, entity.path))))),
       current && h('section', { key: current, class: 'flash-admin-main', 'aria-labelledby': `${id}-entity` },
         h('h2', { id: `${id}-entity`, class: 'flash-admin-entity' }, entityLabel(props, current)),
         h(parts.Table, { ...tables?.[current], client, entity: current, lang, messages, labels, key: current }))),

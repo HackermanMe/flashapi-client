@@ -3,28 +3,33 @@
  *
  * Yours to change, on :root or on any element around them:
  *   --flash-accent, --flash-on-accent, --flash-danger, --flash-text, --flash-muted, --flash-surface, --flash-raised,
- *   --flash-line, --flash-radius, --flash-font, --flash-font-size
+ *   --flash-line, --flash-chart, --flash-radius, --flash-font, --flash-font-size
  *
  * Light or dark follows the `color-scheme` of your page. To choose yourself: data-theme="dark" on an element around.
  */
 
-:where(.flash-table-root, .flash-form, .flash-import, .flash-history, .flash-approval, .flash-admin, .flash-dialog) {
-  --_text: var(--flash-text, #1b1f27);
-  --_muted: var(--flash-muted, #59616f);
+:where(.flash-table-root, .flash-form, .flash-import, .flash-history, .flash-stats, .flash-approval, .flash-admin, .flash-dialog) {
+  --_text: var(--flash-text, #18181b);
+  --_muted: var(--flash-muted, #63636b);
   --_surface: var(--flash-surface, #ffffff);
-  --_raised: var(--flash-raised, #f5f6f8);
-  --_line: var(--flash-line, #e1e4e9);
-  --_border: var(--flash-line, #8b93a1);
-  --_accent: var(--flash-accent, #2563eb);
+  --_raised: var(--flash-raised, #f4f4f5);
+  --_line: var(--flash-line, #e4e4e7);
+  --_border: var(--flash-line, #d4d4d8);
+  --_accent: var(--flash-accent, #18181b);
   --_on-accent: var(--flash-on-accent, #ffffff);
-  --_accent-text: var(--flash-accent, #1d4ed8);
-  --_danger: var(--flash-danger, #b91c1c);
+  --_accent-hover: color-mix(in srgb, var(--_accent) 88%, var(--_surface));
+  --_ring: var(--flash-accent, #52525b);
+  --_chart: var(--flash-chart, var(--flash-accent, #2a78d6));
+  --_danger: var(--flash-danger, #dc2626);
   --_danger-text: var(--flash-danger, #b91c1c);
-  --_shadow: 0 12px 32px rgb(15 18 25 / 0.18);
-  --_radius: var(--flash-radius, 6px);
+  --_low: 0 1px 2px rgb(0 0 0 / 0.05);
+  --_float: 0 0 0 1px rgb(0 0 0 / 0.06), 0 8px 24px -4px rgb(0 0 0 / 0.14);
+  --_radius: var(--flash-radius, 8px);
+  --_inner: max(0px, calc(var(--_radius) - 2px));
+  --_ease: cubic-bezier(0.16, 1, 0.3, 1);
 
   box-sizing: border-box;
-  font-family: var(--flash-font, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+  font-family: var(--flash-font, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
   font-size: var(--flash-font-size, 14px);
   line-height: 1.45;
   color: var(--_text);
@@ -32,29 +37,45 @@
 }
 
 @supports (color: light-dark(#000, #fff)) {
-  :where(.flash-table-root, .flash-form, .flash-import, .flash-history, .flash-approval, .flash-admin, .flash-dialog) {
-    --_text: var(--flash-text, light-dark(#1b1f27, #e7e9ee));
-    --_muted: var(--flash-muted, light-dark(#59616f, #a2aab8));
-    --_surface: var(--flash-surface, light-dark(#ffffff, #171a20));
-    --_raised: var(--flash-raised, light-dark(#f5f6f8, #20242c));
-    --_line: var(--flash-line, light-dark(#e1e4e9, #2e333d));
-    --_border: var(--flash-line, light-dark(#8b93a1, #6b7485));
-    --_accent-text: var(--flash-accent, light-dark(#1d4ed8, #93b8ff));
-    --_danger-text: var(--flash-danger, light-dark(#b91c1c, #ff9d95));
-    --_shadow: 0 12px 32px light-dark(rgb(15 18 25 / 0.18), rgb(0 0 0 / 0.5));
+  :where(.flash-table-root, .flash-form, .flash-import, .flash-history, .flash-stats, .flash-approval, .flash-admin, .flash-dialog) {
+    --_text: var(--flash-text, light-dark(#18181b, #fafafa));
+    --_muted: var(--flash-muted, light-dark(#63636b, #a1a1aa));
+    --_surface: var(--flash-surface, light-dark(#ffffff, #111113));
+    --_raised: var(--flash-raised, light-dark(#f4f4f5, #242427));
+    --_line: var(--flash-line, light-dark(#e4e4e7, #2b2b2f));
+    --_border: var(--flash-line, light-dark(#d4d4d8, #3f3f46));
+    --_accent: var(--flash-accent, light-dark(#18181b, #f4f4f5));
+    --_on-accent: var(--flash-on-accent, light-dark(#ffffff, #18181b));
+    --_ring: var(--flash-accent, light-dark(#52525b, #a1a1aa));
+    --_chart: var(--flash-chart, var(--flash-accent, light-dark(#2a78d6, #3987e5)));
+    --_danger-text: var(--flash-danger, light-dark(#b91c1c, #f98080));
+    --_float: 0 0 0 1px light-dark(rgb(0 0 0 / 0.06), rgb(255 255 255 / 0.12)), 0 8px 24px -4px light-dark(rgb(0 0 0 / 0.14), rgb(0 0 0 / 0.6));
   }
 
-  [data-theme='dark'] :where(.flash-table-root, .flash-form, .flash-import, .flash-history, .flash-approval, .flash-admin) {
+  [data-theme='dark'] :where(.flash-table-root, .flash-form, .flash-import, .flash-history, .flash-stats, .flash-approval, .flash-admin) {
     color-scheme: dark;
   }
 
-  [data-theme='light'] :where(.flash-table-root, .flash-form, .flash-import, .flash-history, .flash-approval, .flash-admin) {
+  [data-theme='light'] :where(.flash-table-root, .flash-form, .flash-import, .flash-history, .flash-stats, .flash-approval, .flash-admin) {
     color-scheme: light;
   }
 }
 
-:where(.flash-table-root, .flash-form, .flash-import, .flash-history, .flash-approval, .flash-admin, .flash-dialog) *,
-:where(.flash-table-root, .flash-form, .flash-import, .flash-history, .flash-approval, .flash-admin, .flash-dialog) *::before {
+/* black or white, whichever reads on your accent */
+@supports (color: oklch(from red l c h)) {
+  :where(.flash-table-root, .flash-form, .flash-import, .flash-history, .flash-stats, .flash-approval, .flash-admin, .flash-dialog) {
+    --_on-accent: var(--flash-on-accent, oklch(from var(--_accent) clamp(0.16, (0.6 - l) * 1000, 1) 0 0));
+  }
+}
+
+@media (prefers-contrast: more) {
+  :where(.flash-table-root, .flash-form, .flash-import, .flash-history, .flash-stats, .flash-approval, .flash-admin, .flash-dialog) {
+    --_line: var(--flash-line, #85858f);
+    --_border: var(--flash-line, #85858f);
+  }
+}
+
+:where(.flash-table-root, .flash-form, .flash-import, .flash-history, .flash-stats, .flash-approval, .flash-admin, .flash-dialog) :is(*, ::before, ::after) {
   box-sizing: border-box;
 }
 
@@ -92,34 +113,34 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-height: 34px;
-  padding: 0 12px;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 14px;
   border: 1px solid var(--_border);
   border-radius: var(--_radius);
   background: var(--_surface);
+  box-shadow: var(--_low);
   color: var(--_text);
   font: inherit;
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.15s ease-out, border-color 0.15s ease-out;
+  user-select: none;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
 }
 
 .flash-btn:hover,
 .flash-table-bulk-btn:hover,
 .flash-table-export-btn:hover,
 .flash-table-page-btn:hover,
-.flash-table-action-btn:hover,
 .flash-form-cancel:hover,
-.flash-icon-btn:hover {
+.flash-btn[aria-pressed='true'],
+.flash-table-root [aria-expanded='true'] {
   background: var(--_raised);
 }
 
-.flash-btn[aria-pressed='true'],
-.flash-btn[aria-expanded='true'] {
-  border-color: var(--_accent-text);
-  color: var(--_accent-text);
+.flash-table-toolbar .flash-icon {
+  color: var(--_muted);
 }
 
 .flash-table-create-btn,
@@ -129,9 +150,13 @@
   color: var(--_on-accent);
 }
 
+.flash-table-toolbar .flash-table-create-btn .flash-icon {
+  color: inherit;
+}
+
 .flash-table-create-btn:hover,
 .flash-form-submit:hover {
-  background: color-mix(in srgb, var(--_accent) 86%, #000);
+  background: var(--_accent-hover);
 }
 
 .flash-form-submit.flash-danger {
@@ -140,40 +165,232 @@
 }
 
 .flash-form-submit.flash-danger:hover {
-  background: color-mix(in srgb, var(--_danger) 86%, #000);
+  background: color-mix(in srgb, var(--_danger) 88%, #000);
 }
 
 .flash-table-bulk-delete,
+.flash-table-toolbar .flash-table-bulk-delete .flash-icon,
 .flash-table-action-btn.flash-table-action-danger {
   color: var(--_danger-text);
 }
 
-.flash-icon-btn {
-  width: 34px;
-  padding: 0;
+/* those that only show themselves under the pointer */
+.flash-icon-btn,
+.flash-table-action-btn {
+  min-height: 32px;
+  padding: 0 10px;
   border-color: transparent;
   background: transparent;
+  box-shadow: none;
 }
 
-:where(.flash-table-root, .flash-form, .flash-import, .flash-history, .flash-approval, .flash-admin, .flash-dialog) button:disabled {
-  opacity: 0.55;
+.flash-icon-btn,
+.flash-table-action-icon {
+  width: 32px;
+  padding: 0;
+  color: var(--_muted);
+}
+
+.flash-icon-btn:hover,
+.flash-table-action-btn:hover {
+  background: var(--_raised);
+  color: var(--_text);
+}
+
+.flash-table-action-btn.flash-table-action-danger:hover {
+  color: var(--_danger-text);
+}
+
+:where(.flash-table-root, .flash-form, .flash-import, .flash-history, .flash-stats, .flash-approval, .flash-admin, .flash-dialog) button:disabled {
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
-:where(.flash-table-root, .flash-form, .flash-import, .flash-history, .flash-approval, .flash-admin, .flash-dialog)
-  :is(button, input, select, textarea, [tabindex]):focus-visible {
-  outline: 2px solid var(--_accent-text);
+:where(.flash-table-root, .flash-form, .flash-import, .flash-history, .flash-stats, .flash-approval, .flash-admin, .flash-dialog)
+  :is(button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--_ring);
   outline-offset: 2px;
+}
+
+/* ─── Menu ────────────────────────────────────────────────────────────────── */
+
+.flash-menu-root {
+  display: inline-flex;
+}
+
+.flash-menu {
+  position: fixed;
+  inset: auto;
+  z-index: 50;
+  min-width: 160px;
+  max-width: calc(100vw - 8px);
+  margin: 0;
+  padding: 4px;
+  overflow: auto;
+  border: 0;
+  border-radius: var(--_radius);
+  background: var(--_surface);
+  box-shadow: var(--_float);
+  color: var(--_text);
+  animation: flash-appear 0.12s ease-out;
+}
+
+.flash-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  padding: 0 28px 0 8px;
+  border: 0;
+  border-radius: var(--_inner);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.flash-menu-item .flash-icon {
+  color: var(--_muted);
+}
+
+:where(.flash-table-root, .flash-form, .flash-import, .flash-history, .flash-stats, .flash-approval, .flash-admin, .flash-dialog) .flash-menu-item:is(:hover, :focus-visible) {
+  outline: none;
+  background: var(--_raised);
+}
+
+.flash-menu-danger,
+.flash-menu-danger .flash-icon {
+  color: var(--_danger-text);
+}
+
+:where(.flash-table-root, .flash-form, .flash-import, .flash-history, .flash-stats, .flash-approval, .flash-admin, .flash-dialog) .flash-menu-danger:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--_danger) 12%, var(--_surface));
+}
+
+@keyframes flash-appear {
+  from { opacity: 0; transform: translateY(-2px); }
+}
+
+/* ─── Inputs ──────────────────────────────────────────────────────────────── */
+
+.flash-table-search,
+.flash-form-input,
+.flash-form-textarea,
+.flash-form-select,
+.flash-table-page-size select {
+  min-width: 0;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--_border);
+  border-radius: var(--_radius);
+  background-color: var(--_surface);
+  box-shadow: var(--_low);
+  color: var(--_text);
+  font: inherit;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+:where(.flash-table-root, .flash-form, .flash-import, .flash-history, .flash-stats, .flash-approval, .flash-admin, .flash-dialog)
+  :is(.flash-table-search, .flash-form-input, .flash-form-textarea, .flash-form-select, .flash-table-page-size select):focus-visible {
+  border-color: var(--_ring);
+  outline: 3px solid color-mix(in srgb, var(--_ring) 35%, transparent);
+  outline-offset: 0;
+}
+
+.flash-form-select,
+.flash-table-page-size select {
+  appearance: none;
+  padding-right: 34px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2380808a' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 10l5 5 5-5'/%3E%3C/svg%3E");
+  background-position: right 10px center;
+  background-size: 16px;
+  background-repeat: no-repeat;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.flash-table-search::placeholder,
+.flash-form-input::placeholder,
+.flash-form-textarea::placeholder {
+  color: var(--_muted);
+  opacity: 1;
+}
+
+:where(.flash-table-root, .flash-form, .flash-import, .flash-history, .flash-stats, .flash-approval, .flash-admin, .flash-dialog) :is(input, select, textarea):disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.flash-table-checkbox-col input,
+.flash-form-checkbox,
+.flash-import-partial input {
+  appearance: none;
+  display: grid;
+  flex: none;
+  place-content: center;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border: 1px solid color-mix(in srgb, var(--_muted) 70%, var(--_surface));
+  border-radius: 4px;
+  background: var(--_surface);
+  cursor: pointer;
+}
+
+.flash-table-checkbox-col input::before,
+.flash-form-checkbox::before,
+.flash-import-partial input::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  background: transparent;
+  clip-path: polygon(14% 46%, 2% 60%, 40% 92%, 98% 22%, 84% 10%, 38% 66%);
+}
+
+:is(.flash-table-checkbox-col input, .flash-form-checkbox, .flash-import-partial input):is(:checked, :indeterminate) {
+  border-color: var(--_accent);
+  background: var(--_accent);
+}
+
+:is(.flash-table-checkbox-col input, .flash-form-checkbox, .flash-import-partial input):is(:checked, :indeterminate)::before {
+  background: var(--_on-accent);
+}
+
+.flash-table-checkbox-col input:indeterminate::before {
+  clip-path: inset(4px 1px);
+}
+
+@media (forced-colors: active) {
+  .flash-table-checkbox-col input,
+  .flash-form-checkbox,
+  .flash-import-partial input {
+    appearance: auto;
+  }
+
+  .flash-stats-bar {
+    forced-color-adjust: none;
+    background: CanvasText !important;
+  }
+
+  .flash-menu,
+  .flash-dialog,
+  .flash-toast {
+    border: 1px solid CanvasText;
+  }
 }
 
 /* ─── Table ───────────────────────────────────────────────────────────────── */
 
 .flash-table-toolbar {
+  container: flash-toolbar / inline-size;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px 16px;
-  padding: 12px 0;
+  padding: 0 0 12px;
   flex-wrap: wrap;
 }
 
@@ -186,42 +403,77 @@
 }
 
 .flash-table-toolbar-left {
-  flex: 1 1 260px;
+  flex: 1 1 320px;
+  flex-wrap: nowrap;
 }
 
-.flash-table-search,
-.flash-form-input,
-.flash-form-textarea,
-.flash-form-select,
-.flash-table-page-size select {
-  min-height: 34px;
-  padding: 6px 10px;
-  border: 1px solid var(--_border);
-  border-radius: var(--_radius);
-  background: var(--_surface);
-  color: var(--_text);
-  font: inherit;
-}
-
-.flash-table-search {
+.flash-search {
+  position: relative;
   flex: 0 1 260px;
   min-width: 160px;
 }
 
-.flash-table-search::placeholder,
-.flash-form-input::placeholder,
-.flash-form-textarea::placeholder {
-  color: var(--_muted);
-  opacity: 1;
+.flash-search .flash-icon {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 11px;
+  margin: auto 0;
+  pointer-events: none;
+}
+
+.flash-table-search {
+  width: 100%;
+  padding-left: 34px;
+}
+
+@container flash-toolbar (max-width: 1040px) {
+  .flash-live .flash-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+@container flash-toolbar (max-width: 860px) {
+  .flash-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .flash-table-toolbar :is(.flash-btn, .flash-table-export-btn):has(.flash-label) {
+    padding: 0 10px;
+  }
+}
+
+@container flash-toolbar (max-width: 560px) {
+  .flash-table-toolbar-left,
+  .flash-table-toolbar-right {
+    flex: 1 1 100%;
+  }
+
+  .flash-search {
+    flex: 1 1 0;
+  }
+
+  .flash-table-create-btn {
+    margin-left: auto;
+  }
 }
 
 .flash-count {
-  min-width: 20px;
-  padding: 0 6px;
-  border-radius: 10px;
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
   background: var(--_accent);
   color: var(--_on-accent);
-  font-size: 0.85em;
+  font-size: 12px;
+  line-height: 18px;
   text-align: center;
 }
 
@@ -229,70 +481,50 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  margin-left: 4px;
   color: var(--_muted);
 }
 
 .flash-live::before {
   content: '';
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  background: #16a34a;
+  background: #22a559;
 }
 
 .flash-table-selected-count {
+  margin-right: 4px;
   color: var(--_muted);
-}
-
-.flash-table-export {
-  display: flex;
-  align-items: center;
-}
-
-.flash-table-export-label {
-  margin-right: 6px;
-  color: var(--_muted);
-}
-
-.flash-table-export-btn {
-  border-radius: 0;
-  margin-left: -1px;
-}
-
-.flash-table-export-btn:first-of-type {
-  border-radius: var(--_radius) 0 0 var(--_radius);
-}
-
-.flash-table-export-btn:last-of-type {
-  border-radius: 0 var(--_radius) var(--_radius) 0;
+  font-variant-numeric: tabular-nums;
 }
 
 .flash-filters {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-  gap: 14px 16px;
+  gap: 16px;
   margin-bottom: 12px;
   padding: 16px;
-  border-radius: calc(var(--_radius) + 2px);
-  background: var(--_raised);
+  border: 1px solid var(--_line);
+  border-radius: var(--_radius);
+  background: var(--_surface);
 }
 
 .flash-filter :is(.flash-form-input, .flash-form-select) {
   width: 100%;
-  min-width: 0;
 }
 
 .flash-filter-range {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 6px;
+  gap: 8px;
 }
 
 .flash-filter-dates {
   display: grid;
   grid-template-columns: auto 1fr;
   align-items: center;
-  gap: 6px 8px;
+  gap: 8px;
   color: var(--_muted);
 }
 
@@ -304,8 +536,8 @@
 .flash-notice {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin: 0 0 10px;
+  gap: 8px;
+  margin: 0 0 12px;
   font-weight: 500;
 }
 
@@ -313,23 +545,71 @@
   display: none;
 }
 
+.flash-toast {
+  position: fixed;
+  inset: auto 20px 20px auto;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 220px;
+  max-width: calc(100vw - 40px);
+  margin: 0;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: var(--_radius);
+  background: var(--_surface);
+  box-shadow: var(--_float);
+  color: var(--_text);
+  font-weight: 500;
+  animation: flash-toast 0.3s var(--_ease);
+}
+
+@keyframes flash-toast {
+  from { opacity: 0; transform: translateY(12px); }
+}
+
+.flash-spinner {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--_line);
+  border-top-color: var(--_text);
+  border-radius: 50%;
+  animation: flash-spin 0.8s linear infinite;
+}
+
+@keyframes flash-spin {
+  to { transform: rotate(1turn); }
+}
+
 .flash-table-error {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   margin-bottom: 12px;
-  padding: 10px 14px;
-  border: 1px solid color-mix(in srgb, var(--_danger-text) 40%, transparent);
+  padding: 12px 16px;
+  border: 1px solid color-mix(in srgb, var(--_danger-text) 35%, var(--_surface));
   border-radius: var(--_radius);
-  background: color-mix(in srgb, var(--_danger-text) 8%, var(--_surface));
+  background: var(--_surface);
   color: var(--_danger-text);
+}
+
+.flash-table-error .flash-btn {
+  margin-left: auto;
+}
+
+.flash-table-wrapper,
+.flash-dialog-body,
+.flash-stats-details .flash-stats-bars {
+  scrollbar-width: thin;
+  scrollbar-color: var(--_border) transparent;
 }
 
 .flash-table-wrapper {
   overflow-x: auto;
   border: 1px solid var(--_line);
-  border-radius: calc(var(--_radius) + 2px);
+  border-radius: var(--_radius);
   background: var(--_surface);
 }
 
@@ -337,19 +617,22 @@
   width: 100%;
   border-collapse: collapse;
   text-align: left;
+}
+
+.flash-table tbody {
   transition: opacity 0.15s ease-out;
 }
 
 .flash-table-busy tbody {
-  opacity: 0.6;
+  opacity: 0.55;
 }
 
 .flash-table th {
-  padding: 10px 14px;
+  height: 40px;
+  padding: 0 12px;
   border-bottom: 1px solid var(--_line);
-  background: var(--_raised);
   color: var(--_muted);
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
 }
 
@@ -357,15 +640,20 @@
   display: inline-flex;
   align-items: center;
   vertical-align: middle;
-  gap: 2px;
-  margin: -4px -6px;
-  padding: 4px 6px;
+  gap: 4px;
+  min-height: 28px;
+  margin: 0 -8px;
+  padding: 0 8px;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--_inner);
   background: none;
   color: inherit;
   font: inherit;
   cursor: pointer;
+}
+
+.flash-table-sort:hover {
+  background: var(--_raised);
 }
 
 .flash-table-sort:hover,
@@ -377,12 +665,19 @@
   display: inline-flex;
   width: 16px;
   height: 16px;
+  opacity: 0;
+}
+
+.flash-table-sort:is(:hover, :focus-visible) .flash-table-sort-icon,
+.flash-table th[aria-sort] .flash-table-sort-icon {
+  opacity: 1;
 }
 
 .flash-table td {
   min-width: 130px;
   max-width: 340px;
-  padding: 9px 14px;
+  height: 48px;
+  padding: 7px 12px;
   border-bottom: 1px solid var(--_line);
   vertical-align: middle;
   overflow-wrap: break-word;
@@ -402,12 +697,21 @@
   border-bottom: 0;
 }
 
+.flash-table tbody tr {
+  --_row: var(--_surface);
+}
+
 .flash-table tbody tr:hover {
-  background: color-mix(in srgb, var(--_raised) 60%, transparent);
+  --_row: color-mix(in srgb, var(--_raised) 55%, var(--_surface));
 }
 
 .flash-table tbody tr.flash-table-row-selected {
-  background: color-mix(in srgb, var(--_accent) 12%, var(--_surface));
+  --_row: var(--_raised);
+}
+
+.flash-table tbody td {
+  background: var(--_row);
+  transition: background-color 0.1s;
 }
 
 .flash-table .flash-table-number {
@@ -421,16 +725,6 @@
   padding-right: 0;
 }
 
-.flash-table-checkbox-col input,
-.flash-form-checkbox,
-.flash-import-partial input {
-  width: 16px;
-  height: 16px;
-  margin: 0;
-  vertical-align: middle;
-  cursor: pointer;
-}
-
 .flash-table-none {
   color: var(--_muted);
 }
@@ -438,36 +732,46 @@
 .flash-table-badge {
   display: inline-block;
   padding: 1px 8px;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--_muted) 16%, var(--_surface));
+  border: 1px solid var(--_border);
+  border-radius: 99px;
+  font-size: 0.86em;
   font-weight: 500;
 }
 
 .flash-table .flash-table-empty {
   max-width: none;
-  padding: 40px 16px;
+  height: 160px;
   color: var(--_muted);
   text-align: center;
+}
+
+.flash-table tbody tr:has(.flash-table-empty) {
+  --_row: var(--_surface);
 }
 
 .flash-table-empty p {
   margin: 0 0 12px;
 }
 
+.flash-table-empty p:last-child {
+  margin: 0;
+}
+
 .flash-table-skeleton {
   display: block;
-  height: 12px;
+  width: 70%;
+  height: 14px;
   margin: 4px 0;
   border-radius: 4px;
-  background: var(--_line);
-  animation: flash-wait 1.2s ease-in-out infinite alternate;
+  background: var(--_raised);
+  animation: flash-wait 1s ease-in-out infinite alternate;
 }
 
 @keyframes flash-wait {
-  to { opacity: 0.4; }
+  to { opacity: 0.45; }
 }
 
-/* the actions stay in sight when the table scrolls, where there is room for them */
+/* the actions stay in sight when the table scrolls */
 .flash-table .flash-table-actions-header,
 .flash-table .flash-table-actions {
   position: sticky;
@@ -475,48 +779,48 @@
   width: 1%;
   min-width: 0;
   max-width: none;
+  padding: 0 8px;
   text-align: right;
   white-space: nowrap;
 }
 
-.flash-table-actions {
-  background: var(--_surface);
+.flash-table .flash-table-actions-header {
+  --_row: var(--_surface);
+  background: var(--_row);
+}
+
+/* the columns fade under them. Nothing shows when there is nothing under */
+.flash-table-actions-header::before,
+.flash-table-actions::before {
+  content: '';
+  position: absolute;
+  inset: 0 100% 0 auto;
+  width: 20px;
+  background: linear-gradient(to right, transparent, var(--_row));
+  pointer-events: none;
 }
 
 @media (max-width: 640px) {
-  .flash-table .flash-table-actions-header,
-  .flash-table .flash-table-actions {
-    position: static;
-  }
-
-  .flash-table-search {
+  .flash-stats-pick {
     flex: 1 1 100%;
   }
-}
 
-.flash-table tr:hover .flash-table-actions {
-  background: color-mix(in srgb, var(--_raised) 60%, var(--_surface));
-}
+  .flash-stats-pick span {
+    min-width: 56px;
+  }
 
-.flash-table .flash-table-row-selected .flash-table-actions {
-  background: color-mix(in srgb, var(--_accent) 12%, var(--_surface));
-}
-
-.flash-table-action-btn {
-  min-height: 28px;
-  padding: 0 8px;
-  border-color: transparent;
-  background: transparent;
-  color: var(--_accent-text);
+  .flash-stats-pick select {
+    flex: 1;
+    max-width: none;
+  }
 }
 
 .flash-table-pagination {
   display: flex;
   align-items: center;
-  justify-content: center;
   flex-wrap: wrap;
-  gap: 8px 12px;
-  padding: 14px 0;
+  gap: 8px 24px;
+  padding: 12px 0 0;
 }
 
 .flash-table-page-info,
@@ -525,10 +829,264 @@
   font-variant-numeric: tabular-nums;
 }
 
+.flash-table-page-info {
+  flex: 1 1 auto;
+}
+
 .flash-table-page-size {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+}
+
+.flash-table-page-size select {
+  min-height: 32px;
+  padding: 0 30px 0 10px;
+}
+
+.flash-table-page-turn {
+  display: inline-flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+@media (max-width: 640px) {
+  .flash-table-page-info {
+    flex-basis: 100%;
+  }
+}
+
+.flash-table-page-btn {
+  width: 32px;
+  min-height: 32px;
+  padding: 0;
+}
+
+/* ─── Figures ─────────────────────────────────────────────────────────────── */
+
+.flash-table-figures {
+  margin-bottom: 12px;
+  padding: 16px;
+  border: 1px solid var(--_line);
+  border-radius: var(--_radius);
+  background: var(--_surface);
+}
+
+.flash-stats {
+  display: grid;
+  gap: 16px;
+}
+
+.flash-stats[aria-busy='true'] .flash-stats-chart {
+  opacity: 0.55;
+}
+
+.flash-stats-chart {
+  display: grid;
+  gap: 8px;
+  transition: opacity 0.15s ease-out;
+}
+
+.flash-stats-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.flash-stats-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--_muted);
+}
+
+.flash-stats-pick select {
+  max-width: 260px;
+}
+
+.flash-stats-total {
+  margin: 0 0 0 auto;
+  color: var(--_muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.flash-stats-bars {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.flash-stats-bars :is(th, td) {
+  padding: 5px 0;
+  font-weight: 400;
+  text-align: left;
+}
+
+.flash-stats-bars th[scope='row'] {
+  width: 1%;
+  max-width: 200px;
+  padding-right: 16px;
+}
+
+.flash-stats-bars th[scope='row'] span {
+  display: block;
+  min-width: 72px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.flash-stats-bars .flash-stats-value {
+  width: 1%;
+  padding-left: 16px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.flash-stats-bar {
+  display: block;
+  background: var(--_chart);
+  transition: background-color 0.1s;
+}
+
+.flash-stats-track .flash-stats-bar {
+  width: max(var(--_long), 2px);
+  height: 12px;
+  margin-left: var(--_from);
+  border-radius: 0 4px 4px 0;
+}
+
+.flash-stats-track .flash-stats-under {
+  border-radius: 4px 0 0 4px;
+}
+
+.flash-stats-bars tbody tr:hover .flash-stats-bar,
+.flash-stats-column:hover .flash-stats-bar {
+  background: color-mix(in srgb, var(--_chart) 75%, var(--_surface));
+}
+
+.flash-stats-columns {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  height: 200px;
+  padding: 8px 0 24px;
+}
+
+.flash-stats-scale {
+  position: relative;
+  min-width: 36px;
+  color: var(--_muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.flash-stats-scale span {
+  display: block;
+  position: absolute;
+  right: 0;
+  bottom: var(--_from);
+  transform: translateY(50%);
+  line-height: 1;
+}
+
+.flash-stats-plot {
+  display: flex;
+  gap: 2px;
+  border-top: 1px solid var(--_line);
+  border-bottom: 1px solid var(--_border);
+}
+
+.flash-stats-half {
+  background: linear-gradient(var(--_line), var(--_line)) 0 50% / 100% 1px no-repeat;
+}
+
+.flash-stats-column {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.flash-stats-column .flash-stats-bar {
+  position: absolute;
+  inset: auto 0 var(--_from);
+  width: 100%;
+  max-width: 24px;
+  height: var(--_long);
+  margin: 0 auto;
+  border-radius: 4px 4px 0 0;
+}
+
+.flash-stats-column .flash-stats-under {
+  border-radius: 0 0 4px 4px;
+}
+
+.flash-stats-when {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  color: var(--_muted);
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.flash-stats-tip {
+  position: absolute;
+  bottom: calc(100% - 24px);
+  left: 0;
+  z-index: 1;
+  display: none;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: var(--_inner);
+  background: var(--_surface);
+  box-shadow: var(--_float);
+  color: var(--_muted);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.flash-stats-tip strong {
+  color: var(--_text);
+  font-weight: 600;
+}
+
+.flash-stats-tip-left {
+  right: 0;
+  left: auto;
+}
+
+.flash-stats-column:hover .flash-stats-tip {
+  display: flex;
+}
+
+.flash-stats-details summary {
+  width: fit-content;
+  color: var(--_muted);
+  cursor: pointer;
+}
+
+.flash-stats-details summary:hover {
+  color: var(--_text);
+}
+
+.flash-stats-details .flash-stats-bars {
+  display: block;
+  width: fit-content;
+  max-height: 260px;
+  margin-top: 8px;
+  overflow: auto;
+}
+
+.flash-stats-details thead th {
+  color: var(--_muted);
+}
+
+.flash-stats-details thead th + th {
+  padding-left: 16px;
 }
 
 /* ─── Form ────────────────────────────────────────────────────────────────── */
@@ -538,21 +1096,23 @@
 }
 
 .flash-form-field {
-  margin-bottom: 16px;
+  margin-bottom: 20px;
 }
 
 .flash-form-label {
   display: block;
-  margin-bottom: 5px;
+  margin-bottom: 8px;
   font-weight: 500;
+  line-height: 1;
 }
 
 .flash-form-required {
-  margin-left: 2px;
+  margin-left: 3px;
   color: var(--_danger-text);
 }
 
 .flash-form-field > :is(.flash-form-input, .flash-form-textarea, .flash-form-select) {
+  display: block;
   width: 100%;
 }
 
@@ -566,7 +1126,7 @@
 }
 
 .flash-form-lookup {
-  margin-bottom: 6px;
+  margin-bottom: 8px;
 }
 
 .flash-form-field-inline {
@@ -586,14 +1146,15 @@
   flex-basis: 100%;
 }
 
-.flash-form-field-error :is(.flash-form-input, .flash-form-textarea, .flash-form-select) {
+.flash-form-field-error :is(.flash-form-input, .flash-form-textarea, .flash-form-select, .flash-form-checkbox) {
+  --_ring: var(--_danger-text);
   border-color: var(--_danger-text);
 }
 
 .flash-form-help,
 .flash-form-error-text {
   display: block;
-  margin-top: 4px;
+  margin-top: 6px;
   color: var(--_muted);
 }
 
@@ -614,20 +1175,34 @@
   padding: 0;
   border: 0;
   background: var(--_surface);
-  box-shadow: var(--_shadow);
+  box-shadow: var(--_float);
 }
 
 .flash-dialog::backdrop {
-  background: rgb(15 18 25 / 0.45);
+  background: rgb(0 0 0 / 0.5);
+  animation: flash-fade 0.2s ease-out;
+}
+
+@keyframes flash-fade {
+  from { opacity: 0; }
 }
 
 .flash-dialog-question {
-  width: min(420px, calc(100vw - 32px));
-  border-radius: calc(var(--_radius) + 6px);
+  width: min(440px, calc(100vw - 32px));
+  padding: 24px;
+  border-radius: calc(var(--_radius) + 4px);
+}
+
+.flash-dialog-question[open] {
+  animation: flash-open 0.2s var(--_ease);
+}
+
+@keyframes flash-open {
+  from { opacity: 0; transform: scale(0.97); }
 }
 
 .flash-dialog-side {
-  width: min(520px, 100vw);
+  width: min(480px, 100vw);
   max-width: none;
   height: 100dvh;
   max-height: none;
@@ -637,11 +1212,11 @@
 .flash-dialog-side[open] {
   display: flex;
   flex-direction: column;
-  animation: flash-slide 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: flash-slide 0.3s var(--_ease);
 }
 
 @keyframes flash-slide {
-  from { transform: translateX(32px); opacity: 0; }
+  from { transform: translateX(48px); opacity: 0; }
 }
 
 .flash-dialog-header {
@@ -649,38 +1224,47 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 18px 20px 0;
 }
 
 .flash-dialog-side .flash-dialog-header {
-  padding: 12px 20px;
-  border-bottom: 1px solid var(--_line);
+  padding: 20px 16px 16px 24px;
 }
 
 .flash-dialog-title {
   margin: 0;
-  font-size: 1.2em;
+  font-size: 1.143em;
   font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
   text-wrap: balance;
 }
 
-.flash-dialog-body {
-  padding: 8px 20px 20px;
+.flash-dialog-question p {
+  margin: 6px 0 0;
+  color: var(--_muted);
 }
 
 .flash-dialog-side .flash-dialog-body {
   flex: 1;
+  display: flex;
+  flex-direction: column;
   overscroll-behavior: contain;
   overflow-y: auto;
-  padding-top: 20px;
+  padding: 4px 24px 24px;
+}
+
+.flash-dialog-side :is(.flash-form, .flash-import) {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
 }
 
 /* what is long to fill in keeps its buttons in sight */
 .flash-dialog-side .flash-form-actions {
   position: sticky;
-  bottom: -20px;
-  margin: 24px -20px -20px;
-  padding: 14px 20px;
+  bottom: -24px;
+  margin: auto -24px -24px;
+  padding: 16px 24px;
   border-top: 1px solid var(--_line);
   background: var(--_surface);
 }
@@ -699,20 +1283,47 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin: 14px 0 20px;
+  margin: 16px 0;
 }
 
 .flash-import-pick {
   position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  margin-bottom: 16px;
+  padding: 28px 16px;
+  border: 1px dashed color-mix(in srgb, var(--_muted) 60%, var(--_surface));
+  border-radius: var(--_radius);
+  color: var(--_muted);
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
 }
 
-.flash-import-pick:focus-within {
-  outline: 2px solid var(--_accent-text);
+.flash-import-pick .flash-icon {
+  width: 20px;
+  height: 20px;
+  margin-bottom: 4px;
+}
+
+.flash-import-pick strong {
+  color: var(--_text);
+  font-weight: 500;
+}
+
+.flash-import-pick:hover,
+.flash-import-pick[data-over] {
+  border-color: var(--_ring);
+  background: color-mix(in srgb, var(--_raised) 55%, var(--_surface));
+}
+
+.flash-import-pick:has(:focus-visible) {
+  outline: 2px solid var(--_ring);
   outline-offset: 2px;
 }
 
 .flash-import-name {
-  margin-left: 10px;
   overflow-wrap: anywhere;
 }
 
@@ -726,7 +1337,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 14px;
+  margin-top: 16px;
 }
 
 /* ─── History ─────────────────────────────────────────────────────────────── */
@@ -738,7 +1349,7 @@
 }
 
 .flash-history-list > li {
-  padding: 14px 0;
+  padding: 16px 0;
   border-bottom: 1px solid var(--_line);
 }
 
@@ -754,6 +1365,10 @@
   margin: 0;
 }
 
+.flash-history-head strong {
+  font-weight: 600;
+}
+
 .flash-history-head time {
   display: block;
   color: var(--_muted);
@@ -763,15 +1378,14 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  margin: 6px 0 0;
-  color: var(--_accent-text);
+  margin: 8px 0 0;
 }
 
 .flash-history-changes,
 .flash-approval-arguments {
   display: grid;
-  gap: 6px;
-  margin: 10px 0 0;
+  gap: 8px;
+  margin: 12px 0 0;
 }
 
 .flash-history-changes > div,
@@ -796,49 +1410,74 @@
   text-decoration: none;
 }
 
-.flash-history-changes del {
+.flash-history-changes del,
+.flash-history-changes .flash-icon {
   color: var(--_muted);
+}
+
+.flash-history-changes .flash-icon {
+  margin: 0 4px;
 }
 
 /* ─── Approval ────────────────────────────────────────────────────────────── */
 
 .flash-approval {
   display: grid;
-  gap: 14px;
+  gap: 16px;
   max-width: 520px;
+  padding: 24px;
+  border: 1px solid var(--_line);
+  border-radius: calc(var(--_radius) + 4px);
+  background: var(--_surface);
 }
 
-.flash-approval > p {
+.flash-approval p {
   margin: 0;
 }
 
 .flash-approval-arguments {
   margin: 0;
-  padding: 14px;
-  border-radius: var(--_radius);
-  background: var(--_raised);
+  padding: 16px 0;
+  border-block: 1px solid var(--_line);
 }
 
-.flash-approval .flash-form-actions {
-  margin-top: 0;
+.flash-approval-arguments dd {
+  font-weight: 500;
+}
+
+.flash-approval-end {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.flash-approval-end .flash-text {
+  flex: 1 1 220px;
+}
+
+.flash-approval .flash-table-error {
+  margin: 0;
 }
 
 /* ─── Admin panel ─────────────────────────────────────────────────────────── */
 
 .flash-admin {
-  container-type: inline-size;
+  container: flash-admin / inline-size;
 }
 
 .flash-admin-title {
-  margin: 0 0 16px;
-  font-size: 1.5em;
+  margin: 0 0 20px;
+  font-size: 1.143em;
   font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .flash-admin-body {
   display: grid;
-  grid-template-columns: minmax(150px, 210px) minmax(0, 1fr);
-  gap: 28px;
+  grid-template-columns: minmax(150px, 200px) minmax(0, 1fr);
+  gap: 32px;
 }
 
 .flash-admin-body:not(:has(.flash-admin-nav)) {
@@ -855,44 +1494,68 @@
 
 .flash-admin-nav button {
   width: 100%;
-  padding: 8px 12px;
+  min-height: 34px;
+  padding: 0 12px;
   border: 0;
   border-radius: var(--_radius);
   background: none;
-  color: var(--_text);
+  color: var(--_muted);
   font: inherit;
   text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
   cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
 }
 
 .flash-admin-nav button:hover {
-  background: var(--_raised);
+  color: var(--_text);
 }
 
 .flash-admin-nav button[aria-current] {
-  background: color-mix(in srgb, var(--_accent) 12%, var(--_surface));
-  color: var(--_accent-text);
-  font-weight: 600;
+  background: var(--_raised);
+  color: var(--_text);
+  font-weight: 500;
+}
+
+.flash-admin-pick {
+  display: none;
+}
+
+.flash-admin-pick select {
+  width: 100%;
 }
 
 .flash-admin-entity {
-  margin: 4px 0 0;
-  font-size: 1.25em;
+  margin: 0 0 16px;
+  font-size: 1.571em;
   font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
 }
 
-@container (max-width: 760px) {
+@container flash-admin (max-width: 820px) {
   .flash-admin-body {
     grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
+    gap: 20px;
   }
 
-  .flash-admin-nav ul {
-    display: flex;
-    overflow-x: auto;
-    margin: 0 -4px;
-    padding: 4px;
+  .flash-admin-nav {
+    display: none;
+  }
+
+  .flash-admin-pick {
+    display: block;
+  }
+
+  /* the list of the entities already says it */
+  .flash-admin-pick + .flash-admin-main .flash-admin-entity {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }
 
@@ -906,11 +1569,19 @@
   .flash-form-submit,
   .flash-form-cancel,
   .flash-icon-btn,
+  .flash-menu-item,
   .flash-table-search,
   .flash-form-input,
   .flash-form-select,
+  .flash-table-page-size select,
   .flash-admin-nav button {
     min-height: 44px;
+  }
+
+  .flash-icon-btn,
+  .flash-table-action-icon,
+  .flash-table-page-btn {
+    width: 44px;
   }
 
   .flash-table-search,
@@ -922,8 +1593,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :where(.flash-table-root, .flash-form, .flash-import, .flash-history, .flash-approval, .flash-admin, .flash-dialog),
-  :where(.flash-table-root, .flash-form, .flash-import, .flash-history, .flash-approval, .flash-admin, .flash-dialog) * {
+  :where(.flash-table-root, .flash-form, .flash-import, .flash-history, .flash-stats, .flash-approval, .flash-admin, .flash-dialog),
+  :where(.flash-table-root, .flash-form, .flash-import, .flash-history, .flash-stats, .flash-approval, .flash-admin, .flash-dialog) * {
     animation: none !important;
     transition: none !important;
   }

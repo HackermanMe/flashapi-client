@@ -7,7 +7,7 @@ import * as react from './react/index.js';
 import * as vue from './vue/index.js';
 import { CATEGORIES, fakeServer, until } from './testing.js';
 
-type Name = 'FlashTable' | 'FlashForm' | 'FlashImport' | 'FlashHistory' | 'FlashApproval' | 'FlashAdmin';
+type Name = 'FlashTable' | 'FlashForm' | 'FlashImport' | 'FlashHistory' | 'FlashStats' | 'FlashApproval' | 'FlashAdmin';
 interface Shown { props(next: object): Promise<void>; stop(): void }
 
 const adapters: Record<string, (name: Name, props: any) => Shown> = {
@@ -34,9 +34,15 @@ const $ = (selector: string) => document.querySelector<any>(selector)!;
 const all = (selector: string) => [...document.querySelectorAll<any>(selector)];
 const text = () => document.body.textContent ?? '';
 const button = (label: string, within: string = 'body') => {
-  const found = all(`${within} button`).find((one) => one.textContent.trim() === label || one.getAttribute('aria-label') === label);
+  const found = all(`${within} button`).find((one) => one.textContent.trim() === label || one.getAttribute('aria-label') === label || one.title === label);
   if (!found) throw new Error(`no button ${label}`);
   return found;
+};
+/** Opens the menu of the first row, and chooses in it. */
+const choose = async (label: string) => {
+  all('.flash-table-actions [aria-haspopup=menu]')[0].click();
+  await until(() => $('[role=menu]'));
+  all('[role=menuitem]').find((one) => one.textContent === label).click();
 };
 const labelled = (label: string) => {
   const found = all('label').find((one) => one.textContent.replace('*', '') === label);
@@ -86,7 +92,7 @@ describe.each(Object.keys(adapters))('the components with %s', (framework) => {
     show('FlashTable', { creatable: false, exportable: false, columns: ['name', { key: 'price', label: 'Cost' }] });
     await until(() => rows().length === 20);
     expect(all('th').map((th) => th.textContent)).toEqual(['', 'Name', 'Cost', 'Actions']);
-    expect(text()).not.toContain('CSV');
+    expect(() => button('Export')).toThrow();
     expect(() => button('Add')).toThrow();
     shown.stop();
     show('FlashTable', { entity: 'categories' });
@@ -149,8 +155,9 @@ describe.each(Object.keys(adapters))('the components with %s', (framework) => {
   it('asks before a delete, and restores', async () => {
     show('FlashTable');
     await until(() => rows().length === 20);
-    button('Delete').click();
+    await choose('Delete');
     await until(() => text().includes('Delete this record?'));
+    expect($('[role=menu]')).toBeNull();
     expect(server.sent.some((one) => one.method === 'DELETE')).toBe(false);
     button('Delete', 'dialog').click();
     await until(() => !rows()[0]!.includes('Lamp 1-') && !$('dialog') && rows()[0]!.includes('Lamp 2'));
@@ -158,6 +165,89 @@ describe.each(Object.keys(adapters))('the components with %s', (framework) => {
     await until(() => rows().length === 1 && rows()[0]!.includes('Lamp 1'));
     button('Restore').click();
     await until(() => text().includes('Nothing has been deleted'));
+  });
+
+  it('opens a menu that is used with the keyboard', async () => {
+    show('FlashTable');
+    await until(() => rows().length === 20);
+    const trigger = button('Export');
+    const key = (name: string) => document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }));
+    trigger.click();
+    await until(() => document.activeElement!.textContent === 'CSV');
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    key('ArrowUp');
+    expect(document.activeElement!.textContent).toBe('PDF');
+    key('Home');
+    expect(document.activeElement!.textContent).toBe('CSV');
+    key('Escape');
+    await until(() => !$('[role=menu]'));
+    expect(document.activeElement).toBe(trigger);
+    trigger.click();
+    await until(() => $('[role=menu]'));
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    await until(() => !$('[role=menu]'));
+  });
+
+  it('keeps one action in sight, and has a menu from three', async () => {
+    const run = vi.fn();
+    const columns = [{ key: 'name', label: 'Name' }];
+    show('FlashTable', { columns, actions: [{ key: 'print', label: 'Print', onClick: run, visible: (row: any) => row.ref !== 2 }] });
+    await until(() => rows().length === 20);
+    button('Print').click();
+    expect(run).toHaveBeenCalledWith(expect.objectContaining({ ref: 1 }));
+    expect(all('.flash-table-actions button')).toHaveLength(19);
+    await shown.props({ editable: true, onEdit: vi.fn(), deletable: true });
+    await until(() => all('.flash-table-actions')[0].querySelector('[aria-haspopup=menu]'));
+    expect(all('.flash-table-actions')[0].querySelector('button').getAttribute('aria-label')).toBe('Edit: Lamp 1');
+    expect(all('.flash-table-actions')[1].querySelector('[aria-haspopup=menu]')).toBeNull(); // two are left there
+    await choose('Print');
+    expect(run).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows the figures of what the table shows', async () => {
+    show('FlashTable', { filters: { price: { gte: 2 } } });
+    await until(() => rows().length === 20);
+    button('Figures').click();
+    await until(() => all('.flash-stats tbody tr').length === 2);
+    const asked = () => server.sent.filter((one) => one.path === 'products/stats').at(-1)!.query;
+    expect(Object.fromEntries(asked())).toEqual({ groupBy: 'status', size: '12', 'price.gte': '2' });
+    expect(all('.flash-stats tbody tr').map((row) => row.textContent)).toEqual(['draft20', 'No value3']);
+    expect(text()).toContain('Only the 2 largest groups are shown');
+    expect(all('.flash-stats option').map((option) => option.textContent)).toEqual([
+      'Number of records', 'Total: Price', 'Average: Price', 'Smallest: Price', 'Largest: Price',
+      'Status', 'Category', 'Seen at (month)', 'Seen at (day)', 'Seen at (year)', 'Name',
+    ]);
+
+    const [metric, group] = all('.flash-stats select');
+    type(metric, 'sum:price');
+    await until(() => asked().get('metrics') === 'sum:price' && /40[.,]50/.test(text()));
+    expect(asked().get('sort')).toBe('sum:price,desc');
+    expect(all('.flash-stats tbody tr')[1].textContent).toBe('No value-');
+    type(metric, 'count');
+    type(group, 'categoryId');
+    await until(() => all('.flash-stats th[scope=row]').map((th) => th.textContent).join() === 'Seating,Lighting'); // names, not keys
+
+    const before = server.sent.filter((one) => one.path === 'products/stats').length;
+    server.emit({ type: 'ENTITY_UPDATED', data: { ref: 1 } as any });
+    await until(() => server.sent.filter((one) => one.path === 'products/stats').length > before);
+  });
+
+  it('draws the dates in the order of time, without hiding the gaps', async () => {
+    show('FlashStats', { groupBy: 'seenAt:month', metric: 'count', lang: 'en' });
+    await until(() => all('.flash-stats-column').length === 3);
+    expect(all('.flash-stats-tip').map((tip) => tip.textContent)).toEqual(['4Jan 2026', '0Feb 2026', '2Mar 2026']);
+    expect(all('.flash-stats select')).toHaveLength(0); // nothing is left to choose
+    expect(text()).toContain('No value: 17');
+    expect(server.last('GET').query.get('size')).toBe('60');
+  });
+
+  it('imports a file that is dropped', async () => {
+    show('FlashImport');
+    await until(() => $('.flash-import-pick'));
+    const drop = Object.assign(new Event('drop', { bubbles: true, cancelable: true }), { dataTransfer: { files: [new File(['a'], 'products.csv')] } });
+    $('.flash-import-pick').dispatchEvent(drop);
+    expect(drop.defaultPrevented).toBe(true);
+    await until(() => text().includes('2 rows are ready to import'));
   });
 
   it('follows the others', async () => {
@@ -237,7 +327,7 @@ describe.each(Object.keys(adapters))('the components with %s', (framework) => {
     show('FlashAdmin', { entity: undefined, lang: 'fr', labels: { categories: 'Catégories' }, onEntityChange });
     await until(() => rows().length === 20);
     expect(all('nav[aria-label="Entités"] button').map((one) => one.textContent)).toEqual(['Products', 'Catégories']);
-    expect(text()).toContain('Modifier');
+    expect(button('Modifier').title).toBe('Modifier');
     button('Catégories').click();
     await until(() => rows().length === 2);
     expect(onEntityChange).toHaveBeenCalledWith('categories');

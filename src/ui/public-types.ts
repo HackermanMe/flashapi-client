@@ -18,4 +18,5 @@ export type {
   Language,
   Messages,
 } from './types.js';
+export type { Figure } from './stats.js';
 export type { AdminTableOptions } from './views/props.js';

@@ -4,7 +4,7 @@ import type { EntityDescription, FlashEvent } from '../types.js';
 
 export const PRODUCTS: EntityDescription = {
   path: 'products', name: 'Product', key: 'ref',
-  operations: ['list', 'read', 'create', 'update', 'delete', 'restore', 'history', 'export', 'import', 'bulk', 'realtime'],
+  operations: ['list', 'read', 'create', 'update', 'delete', 'restore', 'history', 'export', 'import', 'bulk', 'realtime', 'stats'],
   fields: [
     { name: 'ref', type: 'integer', read: true, create: false, update: false, required: false },
     { name: 'name', type: 'string', maxLength: 10, read: true, create: true, update: true, required: true },
@@ -71,6 +71,12 @@ export function fakeServer(described: EntityDescription[] | null = [PRODUCTS, CA
       const dry = query.get('dryRun') === 'true', partial = query.get('mode') === 'partial';
       return answer(dry || partial ? 200 : 422, { dryRun: dry, total: 3, imported: partial ? 2 : 0,
         errors: [{ row: 3, column: 'price', code: 'INVALID_NUMBER', message: 'Expected a number' }] });
+    }
+    if (path === 'products/stats') {
+      const asked = query.get('groupBy');
+      return answer(200, asked?.startsWith('seenAt') ? { data: [{ group: '2026-01', count: 4 }, { group: '2026-03', count: 2 }, { group: null, count: 17 }], meta: { total: 23, truncated: false } }
+        : asked === 'categoryId' ? { data: [{ group: 2, count: 15 }, { group: 1, count: 8 }], meta: { total: 23, truncated: false } }
+          : { data: [{ group: 'draft', count: 20, sum: { price: 40.5 } }, { group: null, count: 3, sum: { price: null } }], meta: { total: 23, truncated: true } });
     }
     const [, ref, action] = /^products\/(\d+)\/?(\w*)$/.exec(path) ?? [];
     const product = products.find((p) => p.ref === Number(ref));

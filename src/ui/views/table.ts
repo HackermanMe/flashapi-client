@@ -1,8 +1,10 @@
 import { chosen, entityLabel, formatValue, labelOf } from '../values.js';
 import type { TableScreen } from '../table-screen.js';
-import type { ColumnDef } from '../types.js';
-import { classes, dialog, errorBox, icon, type Node, type TableProps, type Ui } from './core.js';
+import type { ColumnDef, TableAction } from '../types.js';
+import { classes, dialog, errorBox, icon, menu, toast, toolbarLabel, type Icon, type Node, type TableProps, type Ui } from './core.js';
 import type { FormController } from '../form-controller.js';
+
+const ACTION_ICONS: Record<string, Icon> = { _edit: 'edit', _history: 'clock', _delete: 'trash', _restore: 'undo' };
 
 export function tableView(ui: Ui, table: TableScreen, props: TableProps): Node {
   const { h, id } = ui;
@@ -54,11 +56,7 @@ export function tableView(ui: Ui, table: TableScreen, props: TableProps): Node {
         columns.map((column) => h('td', { key: column.key, class: column.type === 'number' ? 'flash-table-number' : column.type === 'text' || !column.type ? undefined : 'flash-table-short' },
           cell(column, row))),
         actions.length > 0 && h('td', { class: 'flash-table-actions' },
-          actions.filter((action) => !action.visible || action.visible(row)).map((action) => h('button', {
-            key: action.key, type: 'button', disabled: state.saving,
-            class: classes('flash-table-action-btn', action.variant === 'danger' && 'flash-table-action-danger'),
-            onClick: () => action.onClick(row),
-          }, action.label))),
+          rowActions(ui, table, row, index, actions.filter((action) => !action.visible || action.visible(row)))),
       );
     });
   };
@@ -66,49 +64,59 @@ export function tableView(ui: Ui, table: TableScreen, props: TableProps): Node {
   return h('div', { class: classes('flash-table-root', className) },
     h('div', { class: 'flash-table-toolbar' },
       h('div', { class: 'flash-table-toolbar-left' },
-        searchable && h('input', {
+        searchable && h('span', { class: 'flash-search' }, icon(h, 'search'), h('input', {
           type: 'search', class: 'flash-table-search', value: state.search, placeholder: texts.search, 'aria-label': texts.search,
           onInput: (event: any) => table.setSearch(event.target.value),
-        }),
+        })),
         hasFilters && filterable.length > 0 && h('button', {
-          type: 'button', class: 'flash-btn', 'aria-expanded': state.filtering ? 'true' : 'false', 'aria-controls': `${id}-filters`,
+          type: 'button', class: 'flash-btn', title: texts.filters, 'aria-expanded': state.filtering ? 'true' : 'false', 'aria-controls': `${id}-filters`,
           onClick: () => table.toggleFilters(),
-        }, icon(h, 'filter'), texts.filters, conditions > 0 && h('span', { class: 'flash-count' }, conditions)),
+        }, icon(h, 'filter'), toolbarLabel(h, texts.filters), conditions > 0 && h('span', { class: 'flash-count' }, conditions)),
         table.can('restore') && h('button', {
-          type: 'button', class: 'flash-btn', 'aria-pressed': state.deleted ? 'true' : 'false',
+          type: 'button', class: 'flash-btn', title: texts.trash, 'aria-pressed': state.deleted ? 'true' : 'false',
           onClick: () => table.setDeleted(!state.deleted),
-        }, icon(h, 'trash'), texts.trash),
-        state.connected && h('span', { class: 'flash-live', title: texts.liveHelp }, texts.live),
+        }, icon(h, 'trash'), toolbarLabel(h, texts.trash)),
+        state.connected && h('span', { class: 'flash-live', title: texts.liveHelp }, toolbarLabel(h, texts.live)),
       ),
       h('div', { class: 'flash-table-toolbar-right' },
         selects && count > 0 ? [
           h('span', { key: 'count', class: 'flash-table-selected-count' }, texts.selected(count)),
+          h('button', { key: 'clear', type: 'button', class: 'flash-table-bulk-btn', onClick: () => table.clearSelection() }, texts.clear),
           h('button', {
             key: 'delete', type: 'button', class: 'flash-table-bulk-btn flash-table-bulk-delete', disabled: state.saving,
             onClick: () => table.removeSelected(),
-          }, texts.deleteSelected),
-          h('button', { key: 'clear', type: 'button', class: 'flash-table-bulk-btn', onClick: () => table.clearSelection() }, texts.clear),
-        ] : null,
-        table.can('export') && !state.deleted && h('div', { class: 'flash-table-export', role: 'group', 'aria-label': texts.export },
-          h('span', { class: 'flash-table-export-label', 'aria-hidden': 'true' }, icon(h, 'download')),
-          (['csv', 'xlsx', 'pdf'] as const).map((format) => h('button', {
-            key: format, type: 'button', class: 'flash-table-export-btn', disabled: state.exporting,
-            title: `${texts.export} ${format.toUpperCase()}`, onClick: () => table.exportFile(format),
-          }, format === 'xlsx' ? 'Excel' : format.toUpperCase()))),
-        table.can('import') && !state.deleted && h('button', {
-          type: 'button', class: 'flash-btn', onClick: () => table.open({ kind: 'import' }),
-        }, icon(h, 'upload'), texts.import),
-        create && props.onBulkCreate && h('button', { type: 'button', class: 'flash-btn', onClick: props.onBulkCreate }, texts.bulkAdd),
-        create && !state.deleted && h('button', { type: 'button', class: 'flash-table-create-btn', onClick: create },
-          icon(h, 'plus'), texts.add),
+          }, icon(h, 'trash'), texts.deleteSelected),
+        ] : [
+          table.can('stats') && !state.deleted && h('button', {
+            key: 'figures', type: 'button', class: 'flash-btn', title: texts.figures, 'aria-expanded': state.figures ? 'true' : 'false',
+            'aria-controls': `${id}-figures`, onClick: () => table.toggleFigures(),
+          }, icon(h, 'chart'), toolbarLabel(h, texts.figures)),
+          table.can('export') && !state.deleted && menu(h, {
+            id: `${id}-export`, class: 'flash-table-export-btn', open: state.menu === 'export', disabled: state.exporting,
+            onToggle: (trigger) => table.toggleMenu('export', trigger),
+            items: (['csv', 'xlsx', 'pdf'] as const).map((format) => ({
+              key: format, label: format === 'xlsx' ? 'Excel' : format.toUpperCase(), icon: 'file', onClick: () => void table.exportFile(format),
+            })),
+          }, icon(h, 'download'), toolbarLabel(h, texts.export), icon(h, 'down')),
+          table.can('import') && !state.deleted && h('button', {
+            key: 'import', type: 'button', class: 'flash-btn', title: texts.import, onClick: () => table.open({ kind: 'import' }),
+          }, icon(h, 'upload'), toolbarLabel(h, texts.import)),
+          create && props.onBulkCreate && h('button', { key: 'bulk', type: 'button', class: 'flash-btn', onClick: props.onBulkCreate }, texts.bulkAdd),
+          create && !state.deleted && h('button', { key: 'add', type: 'button', class: 'flash-table-create-btn', onClick: create },
+            icon(h, 'plus'), texts.add),
+        ],
       ),
     ),
     hasFilters && state.filtering && h('div', { id: `${id}-filters`, class: 'flash-filters' },
       filterable.map((column) => filter(ui, table, column)),
       conditions > 0 && h('button', { type: 'button', class: 'flash-btn flash-filters-clear', onClick: () => table.setFilters({}) }, texts.clearFilters),
     ),
-    h('p', { class: 'flash-notice', role: 'status' }, state.exporting ? texts.exporting : state.notice),
     errorBox(h, state.error, { label: texts.retry, onClick: () => table.refresh() }),
+    state.figures && table.can('stats') && !state.deleted && h('section', { key: 'figures', id: `${id}-figures`, class: 'flash-table-figures', 'aria-label': texts.figures },
+      h(ui.parts.Stats, {
+        client: props.client, entity: props.entity, lang, messages: props.messages, labels: props.labels, filters: state.filters, search: state.search,
+        revision: state.revision,
+      })),
     // it scrolls on a small screen: the keyboard must reach it
     h('div', { class: 'flash-table-wrapper', tabindex: 0, role: 'region', 'aria-label': entityLabel(props, props.entity), 'aria-busy': state.loading ? 'true' : 'false' },
       h('table', { class: classes('flash-table', state.loading && 'flash-table-busy', tableClassName) },
@@ -126,30 +134,60 @@ export function tableView(ui: Ui, table: TableScreen, props: TableProps): Node {
               'aria-sort': direction ? (direction === 'asc' ? 'ascending' : 'descending') : undefined,
             }, column.sortable
               ? h('button', { type: 'button', class: 'flash-table-sort', onClick: () => table.setSort(column.key) },
-                column.label, h('span', { class: 'flash-table-sort-icon' }, direction && icon(h, direction === 'asc' ? 'up' : 'down')))
+                column.label, h('span', { class: 'flash-table-sort-icon' }, icon(h, direction === 'asc' ? 'up' : direction ? 'down' : 'sort')))
               : column.label);
           }),
-          actions.length > 0 && h('th', { class: 'flash-table-actions-header', scope: 'col' }, texts.actions),
+          actions.length > 0 && h('th', { class: 'flash-table-actions-header', scope: 'col' }, h('span', { class: 'flash-hidden' }, texts.actions)),
         )),
         h('tbody', null, body()),
       ),
     ),
-    paginated && state.totalElements > 0 && (state.totalPages > 1 || state.description !== null) && h('nav', { class: 'flash-table-pagination' },
-      h('button', {
-        type: 'button', class: 'flash-table-page-btn', disabled: state.page === 0, onClick: () => table.setPage(state.page - 1),
-      }, icon(h, 'left'), texts.previous),
+    paginated && state.totalElements > 0 && (state.totalPages > 1 || state.description !== null) && h('nav', { class: 'flash-table-pagination', 'aria-label': texts.pages },
       h('span', { class: 'flash-table-page-info' }, texts.page(state.page + 1, Math.max(state.totalPages, 1), state.totalElements)),
-      h('button', {
-        type: 'button', class: 'flash-table-page-btn', disabled: state.page >= state.totalPages - 1,
-        onClick: () => table.setPage(state.page + 1),
-      }, texts.next, icon(h, 'right')),
       h('label', { class: 'flash-table-page-size' }, texts.pageSize,
         h('select', { value: state.pageSize, onChange: (event: any) => table.setPageSize(Number(event.target.value)) },
           [...new Set([10, 20, 50, 100, state.pageSize])].sort((a, b) => a - b).map((size) => h('option', { key: size, value: size }, size)))),
+      h('span', { class: 'flash-table-page-turn' },
+        h('button', {
+          type: 'button', class: 'flash-table-page-btn', disabled: state.page === 0, 'aria-label': texts.previous, title: texts.previous,
+          onClick: () => table.setPage(state.page - 1),
+        }, icon(h, 'left')),
+        h('button', {
+          type: 'button', class: 'flash-table-page-btn', disabled: state.page >= state.totalPages - 1, 'aria-label': texts.next, title: texts.next,
+          onClick: () => table.setPage(state.page + 1),
+        }, icon(h, 'right'))),
     ),
     panel(ui, table, props),
     question(ui, table),
+    toast(h, state.exporting ? texts.exporting : state.notice, state.exporting),
   );
+}
+
+/** One or two actions are in sight. With more, the first one is, and a menu has the others. */
+function rowActions({ h, id }: Ui, table: TableScreen, row: any, index: number, actions: TableAction[]): Node {
+  const { texts } = table;
+  const { saving, description, menu: open } = table.getState();
+  const record = labelOf(row, undefined, description?.key);
+  const shown = actions.length > 2 ? actions.slice(0, 1) : actions;
+  const others = actions.slice(shown.length);
+  const key = `row-${table.keyOf(row) ?? `at-${index}`}`;
+  return [
+    shown.map((action) => {
+      const sign = actions.length > 1 && ACTION_ICONS[action.key];
+      return h('button', {
+        key: action.key, type: 'button', disabled: saving, onClick: () => action.onClick(row),
+        class: classes('flash-table-action-btn', sign && 'flash-table-action-icon', action.variant === 'danger' && 'flash-table-action-danger'),
+        ...(sign && { 'aria-label': texts.titleOf(action.label, record), title: action.label }),
+      }, sign ? icon(h, sign) : action.label);
+    }),
+    others.length > 0 && menu(h, {
+      id: `${id}-${key}`, class: 'flash-table-action-btn flash-table-action-icon', label: texts.titleOf(texts.more, record),
+      open: open === key, disabled: saving, onToggle: (trigger) => table.toggleMenu(key, trigger),
+      items: others.map((action) => ({
+        key: action.key, label: action.label, icon: ACTION_ICONS[action.key], danger: action.variant === 'danger', onClick: () => action.onClick(row),
+      })),
+    }, icon(h, 'more')),
+  ];
 }
 
 function filter({ h, id }: Ui, table: TableScreen, column: ColumnDef): Node {

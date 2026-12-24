@@ -5,12 +5,12 @@ import { Store } from './store.js';
 import { saveFile } from './table-controller.js';
 import { resourceOf } from './values.js';
 
-interface PanelConfig extends TextOptions {
+export interface PanelConfig extends TextOptions {
   client: FlashClient<any>;
 }
 
 /** What the import, the history, the approval and the admin panel share. */
-abstract class PanelController<C extends PanelConfig, S extends object> extends Store<S, C> {
+export abstract class PanelController<C extends PanelConfig, S extends object> extends Store<S, C> {
   protected attempt = 0;
 
   constructor(config: C, state: S) {

@@ -6,6 +6,7 @@ const NAMES: Record<string, string> = {
   class: 'className', for: 'htmlFor', colspan: 'colSpan', tabindex: 'tabIndex', maxlength: 'maxLength', novalidate: 'noValidate',
   autocomplete: 'autoComplete', spellcheck: 'spellCheck', datetime: 'dateTime', viewBox: 'viewBox', 'stroke-width': 'strokeWidth',
   'stroke-linecap': 'strokeLinecap', 'stroke-linejoin': 'strokeLinejoin', onInput: 'onChange',
+  onKeydown: 'onKeyDown', onDragover: 'onDragOver', onDragleave: 'onDragLeave',
 };
 
 const h: Ui['h'] = (tag, props, ...children) => {

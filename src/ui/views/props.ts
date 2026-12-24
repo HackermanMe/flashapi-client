@@ -1,4 +1,5 @@
 import type { AdminConfig, ApprovalConfig, HistoryConfig, ImportConfig } from '../panels.js';
+import type { StatsConfig } from '../stats.js';
 import type { FormConfig, TableConfig } from '../types.js';
 
 interface Styled {
@@ -21,6 +22,8 @@ export interface FormProps<T = any> extends FormConfig<T>, Styled {
 export interface ImportProps extends ImportConfig, Styled {}
 
 export interface HistoryProps extends HistoryConfig, Styled {}
+
+export interface StatsProps extends StatsConfig, Styled {}
 
 export interface ApprovalProps extends ApprovalConfig, Styled {}
 
