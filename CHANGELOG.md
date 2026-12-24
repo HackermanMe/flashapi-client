@@ -1,5 +1,25 @@
 # Changelog
 
+## [2.1.0](https://github.com/HackermanMe/flashapi-client/compare/v2.0.0...v2.1.0) (2026-12-24)
+
+
+### Features
+
+* ask for the figures of a list, per group ([fb2b1a3](https://github.com/HackermanMe/flashapi-client/commit/fb2b1a39285adb68c7c3dd363bf184d90a79b072))
+* build the admin screens from the server and send filters the servers read ([8c6ea4d](https://github.com/HackermanMe/flashapi-client/commit/8c6ea4d6a045a1e328b0e132c338236b2d1b3df7))
+* build the admin screens from the server, in React and Vue ([79b4eb1](https://github.com/HackermanMe/flashapi-client/commit/79b4eb119db4877f9475d3220fa893da4ebc9a40))
+* give a token as a function, and renew it once with onUnauthorized on a 401 ([79b4eb1](https://github.com/HackermanMe/flashapi-client/commit/79b4eb119db4877f9475d3220fa893da4ebc9a40))
+* read every record with iterate, listen to an entity with subscribe, and read the entities with describe ([79b4eb1](https://github.com/HackermanMe/flashapi-client/commit/79b4eb119db4877f9475d3220fa893da4ebc9a40))
+* redraw the components and show the figures of a table ([b48682f](https://github.com/HackermanMe/flashapi-client/commit/b48682fd0a427fd039b9ae69d76cfbb515c0dcdc))
+* types written from the server, approval of what AI agents ask, and a contract tested with the servers ([dabd3d0](https://github.com/HackermanMe/flashapi-client/commit/dabd3d0dcbf661f5445d425acedbbe38be6de89d))
+
+
+### Bug Fixes
+
+* export what the table shows, its search included ([0e2a79a](https://github.com/HackermanMe/flashapi-client/commit/0e2a79a13799fb2531e44c3566c7b89d497f6f0c))
+* publish the types of /react and /vue, package.json named files that were never built ([79b4eb1](https://github.com/HackermanMe/flashapi-client/commit/79b4eb119db4877f9475d3220fa893da4ebc9a40))
+* send filters as field.operator, the form every backend reads ([9f24e4e](https://github.com/HackermanMe/flashapi-client/commit/9f24e4ebcd0d3c70dfcfb7f3e14d8746c7efae58))
+
 ## [2.0.0](https://github.com/HackermanMe/flashapi-client/compare/v1.1.0...v2.0.0) (2026-12-19)
 
 
