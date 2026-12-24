@@ -43,7 +43,7 @@ describe('EntityResource', () => {
       expect(http.request).toHaveBeenCalledWith({
         method: 'GET',
         path: 'products',
-        params: { 'price__gte': '100' },
+        params: { 'price.gte': '100' },
         signal: undefined,
       });
     });
@@ -231,7 +231,7 @@ describe('EntityResource', () => {
       expect(http.request).toHaveBeenCalledWith({
         method: 'GET',
         path: 'products/export',
-        params: { format: 'xlsx', 'price__gte': '100', sort: 'name,asc' },
+        params: { format: 'xlsx', 'price.gte': '100', sort: 'name,asc' },
         responseType: 'blob',
         signal: undefined,
       });
