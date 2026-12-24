@@ -1,4 +1,5 @@
 export { FlashClient } from './client.js';
+export { Approvals } from './approvals.js';
 export { EntityResource } from './resource.js';
 export { FlashError, HttpError, TimeoutError, RateLimitError, NetworkError } from './errors.js';
 export type {
@@ -23,6 +24,8 @@ export type {
   AuditEntry,
   AuditAction,
   AuditResponse,
+  EntityTypes,
+  PendingApproval,
   FlashEvent,
   FlashEventType,
   EventCallback,

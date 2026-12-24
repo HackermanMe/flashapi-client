@@ -28,14 +28,17 @@ export type FilterValue = string | number | boolean | null | (string | number)[]
 
 export type FieldFilters = Partial<Record<FilterOperator, FilterValue>>;
 
-export type Filters = Record<string, FieldFilters>;
+/** With the names of the fields, a typo does not compile. A dot reaches a relation: `category.id` (Spring). */
+export type Filters<F extends string = string> = string extends F
+  ? Record<string, FieldFilters>
+  : { [K in F | `${string}.${string}`]?: FieldFilters };
 
-export interface ListOptions {
+export interface ListOptions<F extends string = string> {
   page?: number;
   size?: number;
   sort?: string;
   search?: string;
-  filters?: Filters;
+  filters?: Filters<F>;
   expand?: string | string[];
   deleted?: boolean;
   fields?: string | string[];  // Field selection: ?fields=id,name,price
@@ -47,9 +50,9 @@ export interface GetOptions {
   fields?: string | string[];  // Field selection
 }
 
-export interface ExportOptions {
+export interface ExportOptions<F extends string = string> {
   format: 'csv' | 'xlsx' | 'pdf';
-  filters?: Filters;
+  filters?: Filters<F>;
   sort?: string;
   /** Columns to export (Python backends). */
   fields?: string | string[];
@@ -131,6 +134,8 @@ export interface AuditEntry {
   performedBy: string;
   /** Python backends: one entry per write, with the fields that changed. */
   changes?: Record<string, { from: unknown; to: unknown }> | null;
+  /** `mcp: <client>` when an AI agent made the change for `performedBy`. */
+  via?: string;
   /** Spring backends with `trackFields`: one entry per changed field. */
   field?: string | null;
   oldValue?: unknown;
@@ -139,6 +144,31 @@ export interface AuditEntry {
 
 export interface AuditResponse {
   data: AuditEntry[];
+}
+
+// ─── Generated types ────────────────────────────────────────────────────────
+
+/** What `flashapi-types` writes for each entity. */
+export interface EntityTypes {
+  record: unknown;
+  create: unknown;
+  update: unknown;
+  filters: string;
+}
+
+// ─── AI agents ──────────────────────────────────────────────────────────────
+
+/** What an AI agent asked to do and a person has not confirmed yet. */
+export interface PendingApproval {
+  /** `delete_product` */
+  tool: string;
+  arguments: Record<string, unknown>;
+  /** The user the agent works for, empty for a visitor. */
+  requestedBy: string;
+  /** What the agent says it is. */
+  client: string;
+  /** Unix time, in seconds. */
+  expiresAt: number;
 }
 
 // ─── WebSocket ──────────────────────────────────────────────────────────────

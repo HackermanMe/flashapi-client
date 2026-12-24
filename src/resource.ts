@@ -17,7 +17,11 @@ import { sleep } from './retry.js';
 
 const ENTITY_NAME_PATTERN = /^[a-zA-Z][a-zA-Z0-9_-]*$/;
 
-export class EntityResource<T> {
+/**
+ * The operations of one entity. `T` is a record; `C` and `U` are what a create and an update accept, `F` the
+ * fields to filter on: `flashapi-types` writes them, by hand `T` is enough.
+ */
+export class EntityResource<T, C = Partial<T>, U = Partial<T>, F extends string = string> {
   private readonly http: HttpClient;
   private readonly entity: string;
 
@@ -31,7 +35,7 @@ export class EntityResource<T> {
     this.entity = entity;
   }
 
-  async list(options: ListOptions = {}, signal?: AbortSignal): Promise<ListResponse<T>> {
+  async list(options: ListOptions<F> = {}, signal?: AbortSignal): Promise<ListResponse<T>> {
     const params = this.buildListParams(options);
     const response = await this.http.request<ListResponse<T>>({
       method: 'GET',
@@ -60,7 +64,7 @@ export class EntityResource<T> {
     return response.data;
   }
 
-  async create(body: Partial<T>, options: WriteOptions = {}, signal?: AbortSignal): Promise<ItemResponse<T>> {
+  async create(body: C, options: WriteOptions = {}, signal?: AbortSignal): Promise<ItemResponse<T>> {
     const response = await this.http.request<ItemResponse<T>>({
       method: 'POST',
       path: this.entity,
@@ -71,7 +75,7 @@ export class EntityResource<T> {
     return response.data;
   }
 
-  async update(id: string | number, body: Partial<T>, options: WriteOptions = {}, signal?: AbortSignal): Promise<ItemResponse<T>> {
+  async update(id: string | number, body: U, options: WriteOptions = {}, signal?: AbortSignal): Promise<ItemResponse<T>> {
     const response = await this.http.request<ItemResponse<T>>({
       method: 'PUT',
       path: `${this.entity}/${id}`,
@@ -100,7 +104,7 @@ export class EntityResource<T> {
     });
   }
 
-  async bulkCreate(items: Partial<T>[], options: WriteOptions = {}, signal?: AbortSignal): Promise<BulkResponse<T>> {
+  async bulkCreate(items: C[], options: WriteOptions = {}, signal?: AbortSignal): Promise<BulkResponse<T>> {
     const response = await this.http.request<BulkResponse<T>>({
       method: 'POST',
       path: `${this.entity}/bulk`,
@@ -111,7 +115,7 @@ export class EntityResource<T> {
     return response.data;
   }
 
-  async bulkUpdate(items: (Partial<T> & { id: string | number })[], options: WriteOptions = {}, signal?: AbortSignal): Promise<BulkResponse<T>> {
+  async bulkUpdate(items: (U & { id: string | number })[], options: WriteOptions = {}, signal?: AbortSignal): Promise<BulkResponse<T>> {
     const response = await this.http.request<BulkResponse<T>>({
       method: 'PUT',
       path: `${this.entity}/bulk`,
@@ -133,7 +137,7 @@ export class EntityResource<T> {
     return response.data;
   }
 
-  async export(options: ExportOptions, signal?: AbortSignal): Promise<Blob> {
+  async export(options: ExportOptions<F>, signal?: AbortSignal): Promise<Blob> {
     const params: Record<string, string> = { format: options.format };
     if (options.filters) {
       Object.assign(params, serializeFilters(options.filters));
@@ -156,7 +160,7 @@ export class EntityResource<T> {
   }
 
   /** Spring sends a large export to the background: wait for the job, then take its file. */
-  private async waitForExport(location: string, options: ExportOptions, signal?: AbortSignal): Promise<Blob> {
+  private async waitForExport(location: string, options: ExportOptions<F>, signal?: AbortSignal): Promise<Blob> {
     const interval = options.pollInterval ?? 1000;
     const deadline = Date.now() + (options.maxWait ?? 300000);
     for (;;) {
@@ -216,7 +220,7 @@ export class EntityResource<T> {
     return response.data;
   }
 
-  private buildListParams(options: ListOptions): Record<string, string> {
+  private buildListParams(options: ListOptions<F>): Record<string, string> {
     const params: Record<string, string> = {};
 
     if (options.page !== undefined) params['page'] = String(options.page);

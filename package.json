@@ -41,6 +41,9 @@
     },
     "./styles.css": "./dist/styles.css"
   },
+  "bin": {
+    "flashapi-types": "dist/flashapi-types.js"
+  },
   "files": [
     "dist"
   ],
@@ -48,7 +51,7 @@
     "build": "tsup && tsc --emitDeclarationOnly --outDir dist && cp src/ui/styles.css dist/styles.css",
     "test": "vitest run",
     "test:watch": "vitest",
-    "lint": "tsc --noEmit",
+    "lint": "tsc --noEmit && tsc -p tsconfig.node.json",
     "prepublishOnly": "npm run build"
   },
   "keywords": [

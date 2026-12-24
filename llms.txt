@@ -1,0 +1,32 @@
+# @flashapi/client
+
+> TypeScript client for a FlashAPI server (spring-flashapi in Java, python-flashapi in Python). Browser and Node.js 20 or later, no dependency. React and Vue tables, forms and hooks in @flashapi/client/react and @flashapi/client/vue.
+
+```typescript
+import { FlashClient } from '@flashapi/client';
+import type { Entities } from './entities'; // npx @flashapi/client http://localhost:8080/api/docs/openapi.json -o entities.ts
+
+const client = new FlashClient<Entities>({
+  baseUrl: 'http://localhost:8080/api',
+  auth: { type: 'bearer', token },
+});
+const { data, meta } = await client.entity('products').list({
+  filters: { price: { gte: 10 }, name: { contains: 'desk' } },
+  sort: 'price,desc', page: 0, size: 20,
+});
+```
+
+Facts that are easy to get wrong:
+
+- Without generated types: `client.entity<Product>('products')`. The name is the one of the URL, plural.
+- `get`, `create` and `update` answer `{ data }`, `list` answers `{ data, meta }`: the record is in `.data`.
+- `filters` is an object of operators per field, never a string: eq, neq, gt, gte, lt, lte, contains, startswith, endswith, in (array), isnull (boolean).
+- Pages start at 0.
+- Django needs `trailingSlash: true`.
+- Errors are thrown: `HttpError` has `status`, `code` (stable, decide on it), `message`, `details` and `correlationId`.
+- A create is not repeated after a network error unless it has `{ idempotencyKey }`.
+- Every method takes an `AbortSignal` last.
+
+## Docs
+
+- [Guide](https://raw.githubusercontent.com/HackermanMe/flashapi-client/main/docs/guide.md): everything, with React, Vue, Angular and Node.js

@@ -21,12 +21,14 @@ A step-by-step guide to using the SDK in a real project. Covers authentication, 
 - [Pagination and sorting](#pagination-and-sorting)
 - [Full-text search](#full-text-search)
 - [Advanced filters](#advanced-filters)
+- [Types from your server](#types-from-your-server)
 - [Relations (expand)](#relations-expand)
 - [Soft delete and restore](#soft-delete-and-restore)
 - [Bulk operations](#bulk-operations)
 - [File import](#file-import)
 - [File export](#file-export)
 - [Audit history](#audit-history)
+- [Approving what an AI agent asks](#approving-what-an-ai-agent-asks)
 - [Real-time WebSocket](#real-time-websocket)
 - [Error handling](#error-handling)
 - [Request cancellation](#request-cancellation)
@@ -443,6 +445,37 @@ const complex = await products.list({
 
 ---
 
+## Types from your server
+
+`flashapi-types` reads the OpenAPI document of the server and writes the interfaces for you:
+
+```bash
+npx @flashapi/client http://localhost:8080/api/docs/openapi.json -o src/entities.ts
+```
+
+| Server | Address of the document |
+|--------|------------------------|
+| Spring | `/api/docs/openapi.json` |
+| FastAPI | `/openapi.json` |
+| Flask, Django | `/api/openapi.json` |
+
+```typescript
+import { FlashClient } from '@flashapi/client';
+import type { Entities } from './entities';
+
+const client = new FlashClient<Entities>({ baseUrl: 'http://localhost:8080/api' });
+const products = client.entity('products');              // the name is completed and checked
+
+await products.create({ name: 'Desk' });                 // a missing required field does not compile
+await products.list({ filters: { price: { gte: 10 } } }); // neither does a field that does not exist
+```
+
+If the document is protected, add `-H "Authorization: Bearer ..."`. In CI, `--check` fails when the file no longer matches the server.
+
+It needs spring-flashapi 6 or python-flashapi 0.6, or later. With older servers, write the interfaces yourself: `client.entity<Product>('products')`.
+
+---
+
 ## Relations (expand)
 
 If the backend has relationships configured (e.g., Product → Category):
@@ -570,8 +603,19 @@ If the backend has `audit=True` on the model:
 ```typescript
 const history = await products.history(42);
 
-console.log(history.data);
+console.log(history.data); // the latest change first (oldest first before python-flashapi 0.6)
 // [
+//   {
+//     action: 'UPDATE',
+//     entityType: 'Product',
+//     entityId: '42',
+//     timestamp: '2026-08-03T11:30:00Z',
+//     performedBy: 'admin',
+//     via: 'mcp: my-agent/1.0',   ← an AI agent did it for admin, empty or absent otherwise
+//     changes: {
+//       price: { from: 89.99, to: 79.99 }   ← shows old and new value
+//     }
+//   },
 //   {
 //     action: 'CREATE',
 //     entityType: 'Product',
@@ -579,19 +623,26 @@ console.log(history.data);
 //     timestamp: '2026-08-03T10:00:00Z',
 //     performedBy: 'admin',
 //     changes: null   ← null on creation (no "before" state)
-//   },
-//   {
-//     action: 'UPDATE',
-//     entityType: 'Product',
-//     entityId: '42',
-//     timestamp: '2026-08-03T11:30:00Z',
-//     performedBy: 'admin',
-//     changes: {
-//       price: { from: 89.99, to: 79.99 }   ← shows old and new value
-//     }
 //   }
 // ]
 ```
+
+---
+
+## Approving what an AI agent asks
+
+On a server with its MCP server on, an agent that deletes a record receives an `approval_url` to give to its user. The page of the server is enough when users sign in with cookies. When they sign in with a token, show the question in your own screen:
+
+```typescript
+const token = new URL(approvalUrl).searchParams.get('token')!;
+
+const asked = await client.approvals.get(token);
+// { tool: 'delete_product', arguments: { id: 42 }, requestedBy: 'ann', client: 'my-agent/1.0', expiresAt: 1767000000 }
+
+await client.approvals.approve(token); // done, with the rights of the signed-in user
+```
+
+To refuse, do nothing: the request expires. A `CONCURRENT_UPDATE` means that the record changed since: the agent must ask again.
 
 ---
 
@@ -2141,7 +2192,7 @@ These libraries complement the SDK - they call it, cache the results, and handle
 
 ### What's the bundle size?
 
-**3.3 KB gzipped.** Zero dependencies. Tree-shakeable - if you don't use WebSocket, it's excluded from your bundle.
+**4.3 KB gzipped.** Zero dependencies. Tree-shakeable - if you don't use WebSocket, it's excluded from your bundle.
 
 ### Can I use it without TypeScript?
 

@@ -12,10 +12,11 @@ Type-safe SDK client for any [FlashAPI](https://github.com/HackermanMe/flashapi)
 - **Real-time WebSocket** with auto-reconnect and exponential backoff
 - **Rate limit handling** with automatic retry and jitter
 - **Cancellation** via AbortSignal
-- **Type-safe** generics throughout
+- **Types from your server** - `npx @flashapi/client <openapi.json> -o entities.ts`, then a wrong field or filter does not compile
+- **AI agents** - show and approve what they ask to do
 - **Isomorphic** - works in Browser and Node.js 18+
 - **Zero dependencies**
-- **3.3 KB gzipped**
+- **4.3 KB gzipped**
 
 ## Installation
 
@@ -86,6 +87,35 @@ const unsub = client.subscribe<Product>('/topic/products', (event) => {
 unsub();
 client.dispose();
 ```
+
+## Types From Your Server
+
+`flashapi-types` reads the OpenAPI document of the server and writes the interfaces for you:
+
+```bash
+npx @flashapi/client http://localhost:8080/api/docs/openapi.json -o src/entities.ts
+```
+
+| Server | Address of the document |
+|--------|------------------------|
+| Spring | `/api/docs/openapi.json` |
+| FastAPI | `/openapi.json` |
+| Flask, Django | `/api/openapi.json` |
+
+```typescript
+import { FlashClient } from '@flashapi/client';
+import type { Entities } from './entities';
+
+const client = new FlashClient<Entities>({ baseUrl: 'http://localhost:8080/api' });
+const products = client.entity('products');              // the name is completed and checked
+
+await products.create({ name: 'Desk' });                 // a missing required field does not compile
+await products.list({ filters: { price: { gte: 10 } } }); // neither does a field that does not exist
+```
+
+If the document is protected, add `-H "Authorization: Bearer ..."`. In CI, `--check` fails when the file no longer matches the server.
+
+It needs spring-flashapi 6 or python-flashapi 0.6, or later. With older servers, write the interfaces yourself: `client.entity<Product>('products')`.
 
 ## Configuration
 
