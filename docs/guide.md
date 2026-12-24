@@ -28,6 +28,7 @@ A step-by-step guide to using the SDK in a real project. Covers authentication, 
 - [Bulk operations](#bulk-operations)
 - [File import](#file-import)
 - [File export](#file-export)
+- [Figures](#figures)
 - [Audit history](#audit-history)
 - [Approving what an AI agent asks](#approving-what-an-ai-agent-asks)
 - [Real-time WebSocket](#real-time-websocket)
@@ -45,6 +46,7 @@ A step-by-step guide to using the SDK in a real project. Covers authentication, 
   - [Admin panel](#admin-panel)
   - [FlashTable](#flashtable)
   - [FlashForm](#flashform)
+  - [FlashStats](#flashstats)
   - [FlashImport and FlashHistory](#flashimport-and-flashhistory)
   - [FlashApproval](#flashapproval)
   - [Styles and dark mode](#styles-and-dark-mode)
@@ -583,6 +585,33 @@ downloadBlob(xlsxBlob, 'products.xlsx');
 Available formats: `'csv'`, `'xlsx'`, `'pdf'`. `fields: ['name', 'price']` keeps only those columns (Python backends).
 
 A Spring backend may run a large export in the background. `export()` then waits for the job and gives you the file; `pollInterval` (default 1000 ms) and `maxWait` (default 5 minutes) tune the wait, and the signal cancels it.
+
+---
+
+## Figures
+
+How many records, and what their numbers add up to. The database does the work: no record is loaded.
+
+```typescript
+const { data, meta } = await client.entity<Order>('orders').stats({
+  groupBy: 'status',
+  metrics: ['sum:total', 'avg:total'],
+  filters: { created_at: { gte: '2026-01-01' } },
+});
+// data: [{ group: 'PAID', count: 12, sum: { total: 340.5 }, avg: { total: 28.375 } }, ...]
+// meta: { total: 15, truncated: false }
+
+// per month, for a chart
+await client.entity('orders').stats({ groupBy: 'created_at:month', metrics: ['sum:total'] });
+```
+
+- `groupBy` is a field, the key of a relation (`category_id`), or a date with `:day`, `:month` or `:year`. Without it, one row covers everything.
+- `metrics`: `sum:`, `avg:`, `min:` or `max:` and a field that is a number. The count is always there.
+- `filters`, `search` and `deleted` are those of `list`, and so are the rights.
+- The largest groups come first, dates come in order. `sort: 'sum:total,desc'` changes that, `size` says how many groups to receive (100, at most 1000). `meta.truncated` is true when there are more.
+- A period without any record is not in the answer.
+
+It needs spring-flashapi 6 or python-flashapi 0.6, or later. [`FlashStats`](#flashstats) draws them.
 
 ---
 
@@ -1538,6 +1567,7 @@ Tables, forms and a whole admin panel for **React** and **Vue**, in the same pac
 | `FlashAdmin` | The admin panel of every entity the user may see |
 | `FlashTable` | The records of one entity: search, filters, sort, pages, export, import, create, edit, delete, restore, history, live updates |
 | `FlashForm` | Creates or edits one record |
+| `FlashStats` | A chart of the records: how many per group, or what their numbers add up to |
 | `FlashImport` | Imports a CSV or Excel file: template, check, then import |
 | `FlashHistory` | Who changed what in a record |
 | `FlashApproval` | The page where a user approves what an AI agent asked |
@@ -1657,10 +1687,11 @@ When **every** column has a `label`, nothing is asked to the server, and every f
 | `restorable` | The deleted records, and how to restore them |
 | `auditable` | The history of a record |
 | `importable`, `exportable` | Files: CSV, Excel, and PDF for the export |
+| `figures` | The chart of the records shown, see [FlashStats](#flashstats) |
 | `bulkActions` | Checkboxes, and the deletion of several records |
 | `realtime` | Follows what others write, through the WebSocket |
 | `keyField` | The name of the key of the records. Default: what the server says, then `id`, then `tracking_id` |
-| `actions` | Your own buttons on each row, see below |
+| `actions` | Your own buttons on each row, see below. From three actions on, the first one stays in sight and a menu has the others |
 | `onCreate`, `onEdit` | Called in place of the built-in form, to open your own page |
 | `onDelete`, `confirmDelete`, `confirmBulkDelete` | Called in place of the built-in question. Answer `false` (or a promise of it) to keep the record |
 | `emptyMessage`, `className`, `tableClassName` | A text, and CSS classes |
@@ -1709,6 +1740,17 @@ When every field has a `label`, nothing is asked to the server:
 
 Types: `text`, `number`, `email`, `password`, `date`, `time`, `datetime`, `textarea`, `select` (with `options`), `checkbox`, `relation` (with `entity`, and a search when there are many records) and `json`.
 
+### FlashStats
+
+The table opens it with the button *Figures*, on the records it shows. In your own page:
+
+```tsx
+<FlashStats client={client} entity="orders" />
+<FlashStats client={client} entity="orders" groupBy="created_at:month" metric="sum:total" filters={{ status: { eq: 'PAID' } }} />
+```
+
+The user chooses what to count and per what. What you give as `groupBy` or `metric` is fixed, and is not offered. Dates are drawn in the order of time, the empty periods included, with the same numbers as a table under them. The other props are `search`, `deleted` and `size` (12 groups, or 60 dates).
+
 ### FlashImport and FlashHistory
 
 `FlashTable` opens them by itself. To put them in your own page:
@@ -1732,7 +1774,7 @@ Point the server to this page with `flashapi.mcp.approval-url` (Spring) or `MCP(
 
 ### Styles and dark mode
 
-Import `@flashapi/client/styles.css` once. It needs no CSS framework. Change its variables on `:root`, or on any element around the components:
+Import `@flashapi/client/styles.css` once. It needs no CSS framework. The components are neutral, black on white or white on black, until you give them your color. Change the variables on `:root`, or on any element around the components:
 
 ```css
 :root {
@@ -1743,7 +1785,7 @@ Import `@flashapi/client/styles.css` once. It needs no CSS framework. Change its
 }
 ```
 
-The others: `--flash-on-accent`, `--flash-danger`, `--flash-text`, `--flash-muted`, `--flash-surface`, `--flash-raised`, `--flash-line`, `--flash-font-size`. To choose the theme yourself, put `data-theme="dark"` or `data-theme="light"` on an element around.
+The text on your accent is black or white, whichever reads better. The others: `--flash-on-accent`, `--flash-chart`, `--flash-danger`, `--flash-text`, `--flash-muted`, `--flash-surface`, `--flash-raised`, `--flash-line`, `--flash-font-size`. To choose the theme yourself, put `data-theme="dark"` or `data-theme="light"` on an element around.
 
 ### Languages and words
 

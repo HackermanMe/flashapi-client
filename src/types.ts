@@ -72,6 +72,27 @@ export interface ExportOptions<F extends string = string> {
   maxWait?: number;
 }
 
+export type StatsFunction = 'sum' | 'avg' | 'min' | 'max';
+
+/** `sum:price`, `avg:price` */
+export type StatsMetric<F extends string = string> = `${StatsFunction}:${F}`;
+
+/** What to count: the records `list` would find with the same filters and the same search. */
+export interface StatsOptions<F extends string = string> {
+  /** A field, or a date cut with `:day`, `:month` or `:year`. Without it, one row covers everything. */
+  groupBy?: F | `${F}:${'day' | 'month' | 'year'}`;
+  /** Besides the count, which is always there. */
+  metrics?: StatsMetric<F> | StatsMetric<F>[];
+  /** `count`, `group` or a metric, then `,asc` or `,desc`. Default: the largest groups first, dates in order. */
+  sort?: string;
+  /** The most groups to receive. Default 100, at most 1000. */
+  size?: number;
+  /** Written so that a resource with generated types is still accepted where a plain one is. */
+  filters?: { [K in keyof Filters<F>]?: FieldFilters };
+  search?: string;
+  deleted?: boolean;
+}
+
 /** Options of a write: the key makes a repeated request count once. */
 export interface WriteOptions {
   idempotencyKey?: string;
@@ -117,6 +138,23 @@ export interface ListResponse<T> {
   meta: ListMeta;
 }
 
+export interface StatsRow {
+  /** Not there without `groupBy`. Null for the records that have no value. */
+  group?: string | number | boolean | null;
+  count: number;
+  /** By field: `row.sum?.price`. Null when no record has a value. */
+  sum?: Record<string, number | null>;
+  avg?: Record<string, number | null>;
+  min?: Record<string, number | null>;
+  max?: Record<string, number | null>;
+}
+
+export interface StatsResponse {
+  data: StatsRow[];
+  /** `total`: the records in all. `truncated`: there are more groups than `size`. */
+  meta: { total: number; truncated: boolean };
+}
+
 export interface ItemResponse<T> {
   data: T;
 }
@@ -145,7 +183,7 @@ export interface BulkResponse<T> {
 // ─── Description of the entities ────────────────────────────────────────────
 
 export type EntityOperation = 'list' | 'read' | 'create' | 'update' | 'delete' | 'restore' | 'history' |
-  'export' | 'import' | 'bulk' | 'realtime';
+  'export' | 'stats' | 'import' | 'bulk' | 'realtime';
 
 export interface FieldDescription {
   name: string;

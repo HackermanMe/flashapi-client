@@ -29,6 +29,11 @@ export async function withGeneratedTypes(): Promise<number | null> {
   await products.list({ filters: { pric: { gte: 1 } } });
   // @ts-expect-error no such filter
   await products.export({ format: 'csv', filters: { pric: { gte: 1 } } });
+  await products.stats({ groupBy: 'name', metrics: ['sum:price', 'avg:price'], filters: { price: { gte: 1 } } });
+  // @ts-expect-error no such field
+  await products.stats({ groupBy: 'nam' });
+  // @ts-expect-error no such field
+  await products.stats({ metrics: ['sum:pric'] });
   // @ts-expect-error no such operator
   await products.list({ filters: { price: { above: 1 } } });
   return (await products.get(1)).data.price;

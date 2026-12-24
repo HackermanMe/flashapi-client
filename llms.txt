@@ -29,6 +29,7 @@ Facts that are easy to get wrong:
 - A token that changes is a function: `token: () => getToken()`. `onUnauthorized` renews it on a 401.
 - All the records: `for await (const p of products.iterate())`.
 - Do not write a table or a form by hand: `<FlashAdmin client={client} />`, `<FlashTable client={client} entity="products" />` and `<FlashForm client={client} entity="products" id={42} />` build themselves from the server (spring-flashapi 6, python-flashapi 0.6). Import `@flashapi/client/styles.css` once.
+- To count or add up, do not read every page: `client.entity('orders').stats({ groupBy: 'createdAt:month', metrics: ['sum:total'] })`, or `<FlashStats client={client} entity="orders" />`.
 - Topics are the names of the URLs: `/topic/products`.
 
 ## Docs

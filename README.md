@@ -8,13 +8,14 @@ Type-safe SDK client for any [FlashAPI](https://github.com/HackermanMe/flashapi)
 - **Bulk operations** (create, update, delete)
 - **Soft delete** with restore
 - **Export** (CSV, XLSX, PDF)
+- **Figures** - counts, sums and averages per group, made by the database
 - **Audit history**
 - **Real-time WebSocket** with auto-reconnect and exponential backoff
 - **Rate limit handling** with automatic retry and jitter
 - **Cancellation** via AbortSignal
 - **Types from your server** - `npx @flashapi/client <openapi.json> -o entities.ts`, then a wrong field or filter does not compile
 - **AI agents** - show and approve what they ask to do
-- **Admin panel** - `<FlashAdmin client={client} />` in React or Vue: tables, forms, filters, import, export, history, built from your server and the rights of the user
+- **Admin panel** - `<FlashAdmin client={client} />` in React or Vue: tables, forms, filters, figures, import, export, history, built from your server and the rights of the user
 - **Isomorphic** - works in Browser and Node.js 18+
 - **Zero dependencies**
 - **4.8 KB gzipped**, the components apart
@@ -77,6 +78,9 @@ console.log(bulk.meta); // { total: 2, succeeded: 2, failed: 0 }
 // Export
 const blob = await products.export({ format: 'csv', sort: 'name,asc' });
 
+// Figures: [{ group: 'electronics', count: 12, sum: { price: 948 } }, ...]
+const figures = await products.stats({ groupBy: 'category', metrics: ['sum:price'] });
+
 // Audit history
 const history = await products.history(1);
 
@@ -101,7 +105,7 @@ import '@flashapi/client/styles.css';
 <FlashAdmin client={client} title="My shop" lang="en" />
 ```
 
-The server describes its entities, their limits and what the signed-in user may do. The panel shows only that, and follows your models when they change. Each part also works alone: `FlashTable`, `FlashForm`, `FlashImport`, `FlashHistory`, and `FlashApproval`, the page where a user approves what an AI agent asked. Light and dark, English and French, keyboard and phone. See [UI components](./docs/guide.md#ui-components).
+The server describes its entities, their limits and what the signed-in user may do. The panel shows only that, and follows your models when they change. Each part also works alone: `FlashTable`, `FlashForm`, `FlashStats`, `FlashImport`, `FlashHistory`, and `FlashApproval`, the page where a user approves what an AI agent asked. Light and dark, English and French, keyboard and phone. See [UI components](./docs/guide.md#ui-components).
 
 It needs spring-flashapi 6 or python-flashapi 0.6, or later. With older servers, give `FlashTable` and `FlashForm` their columns and fields.
 

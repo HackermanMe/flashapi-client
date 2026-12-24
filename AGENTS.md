@@ -33,6 +33,7 @@ npm run build
 - A new option of a request is checked against a real server, not only a mock: a wrong parameter name passed the tests of 2.0.0.
 - `entity<Product>('products')` without generated types keeps working.
 - A component works the same in React and Vue: change the view, never one of the two.
+- The components have no style dependency: `src/ui/styles.css` takes every color, radius and font from its variables at the top. Look at a change in light, dark, on a phone and in French.
 - Every word a component shows is in `src/ui/messages.ts`, in English and French.
 - `cases.json` is the same file in the three repositories: change it everywhere or nowhere.
 - Commits follow Conventional Commits, the changelog and the versions are written by release-please. Do not edit them.

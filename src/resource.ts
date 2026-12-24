@@ -9,6 +9,8 @@ import type {
   ItemResponse,
   ListOptions,
   ListResponse,
+  StatsOptions,
+  StatsResponse,
   Unsubscribe,
   WriteOptions,
 } from './types.js';
@@ -71,6 +73,16 @@ export class EntityResource<T, C = Partial<T>, U = Partial<T>, F extends string 
       idempotencyKey: options.idempotencyKey,
       signal,
     });
+    return response.data;
+  }
+
+  /** How many records, and their sums, averages, smallest and largest values, per group. */
+  async stats(options: StatsOptions<F> = {}, signal?: AbortSignal): Promise<StatsResponse> {
+    const { groupBy, metrics, ...list } = options;
+    const params = this.buildListParams(list as ListOptions<F>);
+    if (groupBy) params['groupBy'] = groupBy;
+    if (metrics?.length) params['metrics'] = String(metrics); // several are joined by commas
+    const response = await this.http.request<StatsResponse>({ method: 'GET', path: `${this.entity}/stats`, params, signal });
     return response.data;
   }
 
