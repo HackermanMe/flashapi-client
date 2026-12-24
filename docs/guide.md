@@ -570,7 +570,7 @@ console.log(report); // { dryRun: false, total: 120, imported: 118, errors: [...
 // Export as CSV
 const csvBlob = await products.export({ format: 'csv' });
 
-// Export as XLSX with filters (only products > $100)
+// Export as XLSX with filters (only products > $100); `search`, `sort` and `fields` work too
 const xlsxBlob = await products.export({
   format: 'xlsx',
   filters: { price: { gte: 100 } },

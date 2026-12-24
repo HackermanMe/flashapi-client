@@ -54,7 +54,9 @@ export interface ExportOptions<F extends string = string> {
   format: 'csv' | 'xlsx' | 'pdf';
   filters?: Filters<F>;
   sort?: string;
-  /** Columns to export (Python backends). */
+  /** The search of the list: the file then holds what it shows. */
+  search?: string;
+  /** Columns to export, in that order. */
   fields?: string | string[];
   /** A large export may run in the background (Spring): milliseconds between two looks at it. Default 1000. */
   pollInterval?: number;

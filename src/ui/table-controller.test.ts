@@ -146,6 +146,15 @@ describe('TableController', () => {
     );
   });
 
+  it('exports what the table shows, its search included', async () => {
+    controller.setSearch('lamp');
+    controller.setFilters({ price: { gte: 10 } });
+    await controller.exportData('xlsx');
+    expect(mockResource.export).toHaveBeenCalledWith(
+      expect.objectContaining({ format: 'xlsx', search: 'lamp', filters: { price: { gte: 10 } } }),
+    );
+  });
+
   it('destroy aborts pending requests', () => {
     controller.destroy();
     expect(controller.getState().loading).toBe(true);

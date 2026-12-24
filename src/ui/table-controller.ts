@@ -164,6 +164,7 @@ export class TableController<T = any> {
       sort: this.state.sort
         ? `${this.state.sort.key},${this.state.sort.direction}`
         : undefined,
+      search: this.state.search || undefined,
     };
     return this.resource.export(options);
   }
@@ -175,8 +176,10 @@ export class TableController<T = any> {
     const a = document.createElement('a');
     a.href = url;
     a.download = name;
+    document.body.append(a); // some browsers ignore a click outside the page
     a.click();
-    URL.revokeObjectURL(url);
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60_000); // the download starts after the click
   }
 
   // ─── Single row ─────────────────────────────────────────────────────────────

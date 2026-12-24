@@ -145,6 +145,9 @@ export class EntityResource<T, C = Partial<T>, U = Partial<T>, F extends string 
     if (options.sort) {
       params['sort'] = options.sort;
     }
+    if (options.search) {
+      params['search'] = options.search;
+    }
     if (options.fields) {
       params['fields'] = Array.isArray(options.fields) ? options.fields.join(',') : options.fields;
     }
