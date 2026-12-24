@@ -32,7 +32,7 @@ export class FlashClient<E extends object = {}> {
 
   /**
    * What the signed-in user may do, entity by entity: an interface can build itself from it. Null when the server
-   * does not say (before spring-flashapi 6 and python-flashapi 0.6). The answer is kept: ask with `fresh` after a
+   * does not say (before spring-flashapi 6 and python-flashapi 0.7). The answer is kept: ask with `fresh` after a
    * sign-in or a sign-out.
    */
   describe(options: { fresh?: boolean } = {}): Promise<EntityDescription[] | null> {

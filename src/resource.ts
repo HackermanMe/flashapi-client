@@ -56,7 +56,7 @@ export class EntityResource<T, C = Partial<T>, U = Partial<T>, F extends string 
 
   /**
    * Hears about each write of the entity. `data` is the record, or `{ id }` after a delete.
-   * With a server before spring-flashapi 6 or python-flashapi 0.6, use `client.subscribe('/topic/product', ...)`,
+   * With a server before spring-flashapi 6 or python-flashapi 0.7, use `client.subscribe('/topic/product', ...)`,
    * the name of the class in lowercase.
    */
   subscribe(callback: EventCallback<T>): Unsubscribe {

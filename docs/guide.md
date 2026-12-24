@@ -453,7 +453,7 @@ await products.list({ filters: { price: { gte: 10 } } }); // neither does a fiel
 
 If the document is protected, add `-H "Authorization: Bearer ..."`. In CI, `--check` fails when the file no longer matches the server.
 
-It needs spring-flashapi 6 or python-flashapi 0.6, or later. With older servers, write the interfaces yourself: `client.entity<Product>('products')`.
+It needs spring-flashapi 6 or python-flashapi 0.7, or later. With older servers, write the interfaces yourself: `client.entity<Product>('products')`.
 
 ---
 
@@ -464,7 +464,7 @@ const entities = await client.describe();
 // [{ name: 'Product', path: 'products', key: 'id', operations: ['list', 'create', 'update'], fields: [{ name: 'price', type: 'number', ... }] }]
 ```
 
-For each entity the signed-in user may see: its fields, their limits, its relations, and what this user may do. The [UI components](#ui-components) are built on it. The answer is kept: ask again with `client.describe({ fresh: true })`, for example after another user signs in. It is `null` with a server that does not know how (before spring-flashapi 6 and python-flashapi 0.6).
+For each entity the signed-in user may see: its fields, their limits, its relations, and what this user may do. The [UI components](#ui-components) are built on it. The answer is kept: ask again with `client.describe({ fresh: true })`, for example after another user signs in. It is `null` with a server that does not know how (before spring-flashapi 6 and python-flashapi 0.7).
 
 ---
 
@@ -611,7 +611,7 @@ await client.entity('orders').stats({ groupBy: 'created_at:month', metrics: ['su
 - The largest groups come first, dates come in order. `sort: 'sum:total,desc'` changes that, `size` says how many groups to receive (100, at most 1000). `meta.truncated` is true when there are more.
 - A period without any record is not in the answer.
 
-It needs spring-flashapi 6 or python-flashapi 0.6, or later. [`FlashStats`](#flashstats) draws them.
+It needs spring-flashapi 6 or python-flashapi 0.7, or later. [`FlashStats`](#flashstats) draws them.
 
 ---
 
@@ -622,7 +622,7 @@ If the backend has `audit=True` on the model:
 ```typescript
 const history = await products.history(42);
 
-console.log(history.data); // the latest change first (oldest first before python-flashapi 0.6)
+console.log(history.data); // the latest change first (oldest first before python-flashapi 0.7)
 // [
 //   {
 //     action: 'UPDATE',
@@ -697,7 +697,7 @@ client.dispose();
 - **Lazy connection**: WebSocket connects only when you call `subscribe()`. No waste if unused.
 - **Auto-reconnect**: If the connection drops (network issue, server restart), the SDK reconnects with exponential backoff and re-sends all subscriptions.
 - **Auto-disconnect**: When all subscriptions are removed, the WebSocket closes.
-- **Topic format**: `/topic/entities` (all) or `/topic/products`, the name of the URL. Before spring-flashapi 6 and python-flashapi 0.6, it was the name of the class: `client.subscribe('/topic/product', ...)`.
+- **Topic format**: `/topic/entities` (all) or `/topic/products`, the name of the URL. Before spring-flashapi 6 and python-flashapi 0.7, it was the name of the class: `client.subscribe('/topic/product', ...)`.
 - **Connection state**: `client.onConnection((connected) => ...)` tells when it opens and closes.
 - **Authentication**: If your client uses `type: 'bearer'`, the token is automatically sent as a `?token=` query parameter during the WebSocket handshake. Your backend should validate it on connection (e.g. Django Channels `connect()` or Spring `HandshakeInterceptor`).
 
@@ -1572,7 +1572,7 @@ Tables, forms and a whole admin panel for **React** and **Vue**, in the same pac
 | `FlashHistory` | Who changed what in a record |
 | `FlashApproval` | The page where a user approves what an AI agent asked |
 
-They need `react` 18 or later, or `vue` 3.3 or later. The server needs spring-flashapi 6 or python-flashapi 0.6 to describe itself; [with an older server](#with-an-older-server), give the columns and the fields yourself.
+They need `react` 18 or later, or `vue` 3.3 or later. The server needs spring-flashapi 6 or python-flashapi 0.7 to describe itself; [with an older server](#with-an-older-server), give the columns and the fields yourself.
 
 ### Admin panel
 
@@ -1804,7 +1804,7 @@ The text on your accent is black or white, whichever reads better. The others: `
 
 ### With an older server
 
-Before spring-flashapi 6 and python-flashapi 0.6, the server does not describe itself. `FlashAdmin` cannot work, and `FlashTable` and `FlashForm` need full `columns` and `fields`, each with a `label`. The rest is the same.
+Before spring-flashapi 6 and python-flashapi 0.7, the server does not describe itself. `FlashAdmin` cannot work, and `FlashTable` and `FlashForm` need full `columns` and `fields`, each with a `label`. The rest is the same.
 
 ### Drawing it yourself
 

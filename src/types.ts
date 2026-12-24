@@ -276,7 +276,7 @@ export interface FlashEvent<T = unknown> {
   type: FlashEventType;
   /** Name of the class: `Product` */
   entity: string;
-  /** Path of the entity: `products` (spring-flashapi 6, python-flashapi 0.6) */
+  /** Path of the entity: `products` (spring-flashapi 6, python-flashapi 0.7) */
   path?: string;
   data: T;
   timestamp: string;

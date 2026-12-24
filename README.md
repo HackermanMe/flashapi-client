@@ -107,7 +107,7 @@ import '@flashapi/client/styles.css';
 
 The server describes its entities, their limits and what the signed-in user may do. The panel shows only that, and follows your models when they change. Each part also works alone: `FlashTable`, `FlashForm`, `FlashStats`, `FlashImport`, `FlashHistory`, and `FlashApproval`, the page where a user approves what an AI agent asked. Light and dark, English and French, keyboard and phone. See [UI components](./docs/guide.md#ui-components).
 
-It needs spring-flashapi 6 or python-flashapi 0.6, or later. With older servers, give `FlashTable` and `FlashForm` their columns and fields.
+It needs spring-flashapi 6 or python-flashapi 0.7, or later. With older servers, give `FlashTable` and `FlashForm` their columns and fields.
 
 ## Types From Your Server
 
@@ -136,7 +136,7 @@ await products.list({ filters: { price: { gte: 10 } } }); // neither does a fiel
 
 If the document is protected, add `-H "Authorization: Bearer ..."`. In CI, `--check` fails when the file no longer matches the server.
 
-It needs spring-flashapi 6 or python-flashapi 0.6, or later. With older servers, write the interfaces yourself: `client.entity<Product>('products')`.
+It needs spring-flashapi 6 or python-flashapi 0.7, or later. With older servers, write the interfaces yourself: `client.entity<Product>('products')`.
 
 ## Configuration
 

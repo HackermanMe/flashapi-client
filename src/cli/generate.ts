@@ -31,7 +31,7 @@ export function generateTypes(document: Document): string {
   const entities = document['x-flashapi']?.entities;
   if (!entities) {
     throw new Error('This document has no x-flashapi section: it needs a FlashAPI server that describes its entities '
-      + '(spring-flashapi 6, python-flashapi 0.6, or later)');
+      + '(spring-flashapi 6, python-flashapi 0.7, or later)');
   }
   const schemas = document.components?.schemas ?? {};
   const wanted = new Map<string, string>(); // name -> interface, in the order they are needed
